@@ -26,9 +26,9 @@ def entry(version=VERSION, package=NAME, key="iris", extra=""):
     return f'{key} = {{ package = "{package}", version = "{version}"{extra} }}'
 
 
-def manifest_text(example, name=NAME, version=VERSION, lib=True):
+def manifest_text(example, name=NAME, version=VERSION, lib=True, note=""):
     library = '\n[lib]\nname = "iris"\n' if lib else ""
-    return f'[package]\n# Consumers write `{example}`.\nname = "{name}"\nversion = "{version}"\n{library}'
+    return f'[package]\n# Consumers write `{example}`.\n{note}name = "{name}"\nversion = "{version}"\n{library}'
 
 
 def chapter_text(example, before="", after=""):
@@ -119,6 +119,8 @@ class RegistryExample(unittest.TestCase):
             ("same line after", f"{entry()} {stale}"),
             ("adjacent line before", f"{stale}\n{entry()}"),
             ("adjacent line after", f"{entry()}\n{stale}"),
+            ("double-quoted same line", f'{entry()} "{stale}"'),
+            ("single-quoted same line", f"{entry()} '{stale}'"),
             ("malformed second example", f'{entry()}\niris = {{ package = "{NAME}", version = 0.1.0 }}'),
         ):
             with self.subTest(label):
@@ -131,9 +133,33 @@ class RegistryExample(unittest.TestCase):
             ("prose before the fence", chapter_text(entry(), before=prose)),
             ("second fence after", chapter_text(entry(), after=later_fence)),
             ("second fence before", chapter_text(entry(), before=later_fence)),
+            ("double-quoted prose after the fence", chapter_text(entry(), after=f'Older consumers wrote "{stale}".\n')),
+            ("single-quoted prose after the fence", chapter_text(entry(), after=f"Older consumers wrote '{stale}'.\n")),
         ):
             with self.subTest(label):
                 self.assertEqual(self.sites(manifest_text(entry()), chapter), [CHAPTER])
+        for label, note in (
+            ("double-quoted comment line", f'# Formerly "{stale}".\n'),
+            ("single-quoted comment line", f"# Formerly '{stale}'.\n"),
+            ("bare comment line", f"# Formerly {stale}.\n"),
+        ):
+            with self.subTest(label):
+                self.assertEqual(self.sites(manifest_text(entry(), note=note), chapter_text(entry())), [MANIFEST])
+
+    def test_whitespace_around_the_equals_sign_is_accepted(self):
+        table = '{ package = "iris-viz", version = "0.1.4" }'
+        for label, example in (("none", f"iris={table}"), ("wide", f"iris  =  {table}"), ("tab", f"iris\t=\t{table}")):
+            with self.subTest(label):
+                self.assertEqual(self.sites(manifest_text(example), chapter_text(example)), [])
+
+    def test_an_entry_split_across_lines_is_not_seen(self):
+        split_table = 'iris = { package = "iris-viz",\nversion = "0.1.4" }'
+        self.assertEqual(self.sites(manifest_text(entry()), chapter_text(split_table)), [CHAPTER])
+        self.assertEqual(self.sites(manifest_text(entry()), chapter_text(f"{entry()}\n{split_table}")), [])
+
+    def test_a_second_example_with_the_key_and_equals_on_two_lines_fails(self):
+        split_key = 'iris\n= { package = "iris-viz", version = "0.1.0" }'
+        self.assertEqual(self.sites(manifest_text(entry()), chapter_text(f"{entry()}\n{split_key}")), [CHAPTER])
 
     def test_a_repeat_of_the_correct_example_fails(self):
         self.assertEqual(self.sites(manifest_text(entry()), chapter_text(f"{entry()}\n{entry()}")), [CHAPTER])

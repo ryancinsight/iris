@@ -7,9 +7,12 @@ path, so a consumer writes one inline-table dependency entry under the key
 such entry, and its table must be `{ package = <[package].name>,
 version = <[package].version> }` with no other key.
 
-An entry is recognised only when written on one line as `<key> = { ... }`;
-a table split across lines, or a second example under another key, is not
-seen.
+An entry is a one-line `<key> = { ... }` whose key is not the tail of a longer
+bare key (a word character, `.` or `-` directly before it). A match inside
+quotes or a Markdown span still counts, so a quoted stale copy fails. Not seen:
+a quoted key, a table split across lines, a `[dependencies.<key>]` section, a
+plain version string, and an entry under another key (`iris_viz`,
+`dependencies.iris`).
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ CHAPTER = "docs/book/stack_position.md"
 
 def entries(text: str, key: str) -> list[str]:
     """Return every one-line `<key> = { ... }` entry in `text`, in order."""
-    pattern = r"(?<![\w.\"'-])" + re.escape(key) + r"\s*=\s*\{[^}\n]*\}"
+    pattern = r"(?<![\w.-])" + re.escape(key) + r"\s*=\s*\{[^}\n]*\}"
     return re.findall(pattern, text)
 
 
