@@ -75,15 +75,6 @@
 - Oracle: `git grep -n cancer_cav_color -- crates` matches nothing at CFDrs' default-branch commit. Fails at the basis (7 matches).
 - Class: `[arch]` `[minor]`. basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
 
-<a id="IRIS-020"></a>
-## IRIS-020 — Re-point ladder and ADR 0003 ids that resolve to nothing
-- Status: todo; priority: verification; milestone: M-contract-verification; needs: none.
-- Outcome: every `IRIS-nnn` in `backlog/milestones.md` and ADR 0003 names a board heading or a commit with its `Item:` trailer.
-- Scope: `backlog/milestones.md:5`, `docs/adr/0003-release-scope-1-0.md:11-12`; moving an exit check needs an ADR 0003 revision note and a judge verdict.
-- Gap: IRIS-006 is delivered and has no board heading; `git log --all --grep='^Item: IRIS-006'` lists none (IRIS-010, 014 and 016 have 2, 1 and 5).
-- Oracle: for each id in those files, a heading `<a id="IRIS-nnn">` exists at the default-branch commit or `git log --all --grep="^Item: IRIS-nnn"` is nonempty. Fails for IRIS-006.
-- Class: `[docs]` `[patch]`. basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
-
 <a id="IRIS-003"></a>
 ## IRIS-003 — Crates.io release automation
 - Status: blocked; priority: verification; milestone: M-1.0; needs: none.
