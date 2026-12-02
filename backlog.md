@@ -1,5 +1,8 @@
 # Backlog
 
+[Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
+
+
 <a id="iris-stable-qualification"></a>
 ## IRIS-STABLE-QUALIFICATION — iris stable-release qualification [patch] — todo
 - priority: verification; milestone: M-contract-verification; basis: `a902e959ed89`.
