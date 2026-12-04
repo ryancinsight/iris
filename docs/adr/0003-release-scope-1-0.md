@@ -45,3 +45,8 @@ Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
   board item, so it leaves the open-work list; the M-contract-verification exit
   names the `lookup_table_sample` bench target in its place. Evidence: the
   bench and `docs/verification/lookup-table-sample.md`.
+- Revision 2026-12-04: the exit's bench check counted 15 `Success` lines; the bench
+  now also runs ten `_partial_sums` cases, so the exit requires `Success` for
+  each of the fifteen original case ids and the ten added, 25 lines in all, a
+  check that still fails without the bench. Evidence:
+  `benches/lookup_table_sample.rs` and `docs/verification/lookup-table-sample.md`.

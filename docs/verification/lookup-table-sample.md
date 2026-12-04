@@ -119,9 +119,11 @@ merging is the likely reason (not verified separately).
   128-bit accumulators.
 - The `table_256` and `table_4096` sweeps convert the input to an entry index
   with integer operations (exponent and mantissa extraction, a variable shift,
-  a conditional move, a bounds compare that reaches a panic path), then load a
-  16-byte entry and add its red channel with one `addss`. No packed instruction
-  appears in either table sweep, with or without partial sums.
+  a conditional move, a bounds compare that reaches a panic path), then load the
+  4-byte red channel of the entry, at a 16-byte stride, and add it with one
+  `addss`. No packed arithmetic appears in either table sweep, with or without
+  partial sums; the partial-sum table sweep's only packed instructions are
+  `movaps` saves and restores of callee-saved registers.
 
 ## Second record: partial sums, load sampled during the runs
 
@@ -134,14 +136,17 @@ each run: run 1 over the build and the run (381 samples, median 74.5%, range
 The host stayed shared and contended in all three, so the table supports
 direction and order of magnitude only.
 
-Both records ran against revision `545d17c`, before the five uniform palettes
-(`Plasma`, `Viridis`, `Inferno`, `Magma`, `Turbo`) moved to one shared RGB
-sampler. Their `direct` figures here, and so the table-against-direct ratios for
-`Viridis`, `Turbo` and `NamedColorMap::Viridis`, describe the earlier sampler
-and are not a measurement of the current one. `Grayscale` and `BlueRed` sample
-through code that sampler change did not touch, so the codegen and
-partial-sum findings below for those two maps hold at the current revision (the
-assembly was read at `545d17c`).
+The first record was committed in `f20e577` and ran before that commit; the
+second ran the 25-case bench over the library at `545d17c`. Both predate the
+five uniform palettes (`Plasma`, `Viridis`, `Inferno`, `Magma`, `Turbo`) moving
+to one shared RGB sampler (`fa88cef`), and the library sampling code is the
+same at `f20e577` and `545d17c` (the only `src` difference is a doc comment and
+the derived length of `ALL` in `named.rs`). Their `direct` figures, and so the
+table-against-direct ratios for `Viridis`, `Turbo` and `NamedColorMap::Viridis`,
+describe the earlier sampler and are not a measurement of the current one.
+`Grayscale` and `BlueRed` sample through code that sampler change did not
+touch, so the codegen section above and the partial-sum comparison below hold
+for those two maps at the current revision (the assembly was read at `545d17c`).
 
 | Map | Case | Run 1 | Run 2 | Run 3 |
 | --- | --- | --- | --- | --- |

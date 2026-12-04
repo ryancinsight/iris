@@ -13,8 +13,8 @@
 //! cost of producing the color.
 //!
 //! Wall-clock budget: `CASES` benchmarks, each `WARM_UP_MS + MEASUREMENT_MS`,
-//! bound the timed region by `TIMED_BUDGET_MS` (10.5 s), far below the 300 s
-//! default suite bound. `cargo test --locked --bench lookup_table_sample` runs
+//! bound the timed region by `TIMED_BUDGET_MS` = 25 x 700 ms = 17.5 s, far
+//! below the 300 s default suite bound. `cargo test --locked --bench lookup_table_sample` runs
 //! each case once in `--test` mode, which proves build and execution only.
 
 use core::hint::black_box;
@@ -41,8 +41,9 @@ const CASES_PER_MAP: u64 = 5;
 const CASES: u64 = MAPS * CASES_PER_MAP;
 
 /// Independent accumulators in the `_partial_sums` reductions: eight `f32`
-/// lanes fill one 256-bit vector register and cover the latency of a scalar
-/// add several times over.
+/// lanes are two 128-bit vectors on baseline x86-64 and give the adds enough
+/// independent chains to overlap, where one accumulator serializes every add
+/// behind the one before it.
 const PARTIAL_SUMS: usize = 8;
 
 /// Warm-up per case, in milliseconds.
