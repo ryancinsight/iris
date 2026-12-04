@@ -8,7 +8,7 @@
 - Outcome: Qualify the field-view and color-map contracts used by renderers. Follow the [release scope](docs/adr/0003-release-scope-1-0.md) and [milestone exits](backlog/milestones.md). Planning targets for `iris-viz` are 0.1.5, then 0.2.0, then 1.0.0. Verification alone can advance the current version.
 - Representative manifest `iris-viz 0.1.4`. Target 1.0.0.
 - [ ] [patch] Replay the zero-cardinality ScalarFieldView regression and its nonempty controls. Check the output length and the rejection of inconsistent shapes.
-- [ ] [patch] Verify the named map reference values, then measure direct evaluation against LookupTable at the resolutions in IRIS-015. Attach the reference colors and benchmark intervals.
+- [x] [patch] Verify the named map reference values (`tests/palette_reference.rs`), then measure direct evaluation against LookupTable (`benches/lookup_table_sample.rs`; intervals in `docs/verification/lookup-table-sample.md`).
 - [ ] [major] Reconcile the consumer table with actual renderer calls and verify a clean iris-viz consumer. Close the documentation and registry gates under ADR 0003.
 - [ ] [patch] **0.1.5.** Release `iris-viz` 0.1.5 ([IRIS-023](#IRIS-023)). The zero and nonzero extent permutations of a field view are already checked by `tests/zero_cardinality_permutations.rs`.
 - [ ] [minor] **0.2.0.** Pass the field through a real renderer. Compare palette endpoints and quantization transitions to the public color contract and verify the returned extent and buffer length.
@@ -46,16 +46,6 @@
 - Oracle: `impl From<u8> for Normalized` exists, `from_u8` is gone with no alias, every in-repo site is converted, and `byte_coordinates_cover_the_uniform_unit_grid_exactly` passes bit for bit (`n = value / 255` unchanged; no `TryFrom`).
 - Co-evolution: ritk `99be8f8c2ba9` calls `Normalized::from_u8` at 8 sites (7 in `ritk-snap`, 1 in `ritk-vtk` at `domain/mapper.rs:186`) and cites it in `docs/adr/0011-iris-visualization-provider.md:33`; `CFDrs`, metis and kwavers call none. No ritk board file names it. The removal breaks 0.1.x, which 0.2.0 admits; a ritk migration item lands after this one.
 - Class: `[arch]` `[major]` (public item removal). basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
-
-<a id="IRIS-015"></a>
-## IRIS-015 — Measure the lookup-table fast path
-- Status: todo; priority: tightening; milestone: M-contract-verification; needs: none.
-- Outcome: the premise behind `LookupTable` (a cached nearest-entry lookup beats direct map evaluation) is measured.
-- Scope: criterion bench `lookup_table_sample` comparing `LookupTable::<M, N>::sample` with `M::sample` for `Grayscale`, `BlueRed`, `Viridis`, `Turbo` and `NamedColorMap` at two or three resolutions; a committed wall-clock budget.
-- Non-goals: optimizing a map before a profile names its bound.
-- Oracle: `cargo test --locked --bench lookup_table_sample` passes inside the test budget; the committed baseline records median and confidence interval per case with the machine class in the header.
-- Gap: iris has no `benches/` directory; `README.md:28` claims allocation-free lookup tables with no timing behind it.
-- Class: `[perf]` `[patch]`. basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
 
 <a id="IRIS-004"></a>
 ## IRIS-004 — Kwavers color-law consolidation

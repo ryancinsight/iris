@@ -9,7 +9,7 @@
 Iris (`iris-viz` 0.1.4) provides domain-neutral visualization contracts for the
 Atlas stack. The backlog contains open correctness, verification, API, release,
 and documentation work (including IRIS-016, IRIS-003, IRIS-010, IRIS-011,
-IRIS-014, IRIS-015). A milestone ladder is required to order progress
+IRIS-014). A milestone ladder is required to order progress
 to 1.0 with runnable exit checks.
 
 ## Decision
@@ -41,3 +41,6 @@ Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
   has no board item, so it leaves the open-work list; the
   M-contract-verification exit names the `palette_reference` test target in
   its place.
+- Revision 2026-12-04: the lookup-table timing item is delivered and has no
+  board item, so it leaves the open-work list; the M-contract-verification exit
+  names the `lookup_table_sample` bench target in its place.
