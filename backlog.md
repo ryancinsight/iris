@@ -10,7 +10,7 @@
 - [ ] [patch] Replay the zero-cardinality ScalarFieldView regression and its nonempty controls. Check the output length and the rejection of inconsistent shapes.
 - [ ] [patch] Verify the named map reference values, then measure direct evaluation against LookupTable at the resolutions in IRIS-015. Attach the reference colors and benchmark intervals.
 - [ ] [major] Reconcile the consumer table with actual renderer calls and verify a clean iris-viz consumer. Close the documentation and registry gates under ADR 0003.
-- [ ] [patch] **0.1.5.** Permute zero and nonzero extents in a field view. Check empty cardinality where any extent is zero, and check that a nonempty shape rejects a mismatched buffer. [Source and baseline](gap_audit.md#incremental-release-baseline).
+- [ ] [patch] **0.1.5.** Release `iris-viz` 0.1.5 ([IRIS-023](#IRIS-023)). The zero and nonzero extent permutations of a field view are already checked by `tests/zero_cardinality_permutations.rs`.
 - [ ] [minor] **0.2.0.** Pass the field through a real renderer. Compare palette endpoints and quantization transitions to the public color contract and verify the returned extent and buffer length.
 - [ ] [major] **1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0.** Freeze the supported surface at beta. An external visualization caller reproduces the field-view and palette results with the supported feature set. Repeat the applicable exits on the exact RC before stable promotion. Attach exact-revision evidence for the local exits and this member’s [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/17b0124a7548ad81e817284afc5cb115c1d1bc78/docs/parity/repositories.json).
 
@@ -20,9 +20,11 @@
 - Outcome: `iris-viz` 0.1.5, the planned version of the closed M-correctness block, is published, with its tag and a `CHANGELOG.md` heading.
 - Closing commit fadf56b5d6f921dd4d42aeb70756b9bd4a13e959: the five M-correctness exit commands passed in an export of it, run outside the Atlas overlay.
 - Blocker: release authority. Re-open trigger: the user's explicit release authority. A version is authorized only while the derivation still gives 0.1.5 at the release commit's first parent.
-- Gap (read this session): crates.io `max_version` is 0.1.4. `CHANGELOG.md` heading "Unreleased" sits below 0.1.3 and holds the 0.1.2 entry (`78c4781` is in `crate-iris-viz-v0.1.2`). Source commits since `crate-iris-viz-v0.1.4`: `087ee38`, `5c13d8d` and the `Cargo.toml` comment edit of `1cdc2a1`. The SemVer gate has not been run for them.
+- Gap (read 2026-12-02): crates.io `max_version` is 0.1.4. `CHANGELOG.md` heading "Unreleased" sits below 0.1.3 and holds the 0.1.2 entry (`78c4781` is in `crate-iris-viz-v0.1.2`). Source commits since `crate-iris-viz-v0.1.4`: `087ee38`, `5c13d8d` and the `Cargo.toml` comment edit of `1cdc2a1`. The SemVer gate has not been run for them.
+- Scope: `Cargo.toml` (`[package].version`), `CHANGELOG.md`, `docs/book/stack_position.md`, `.github/workflows/rust-release.yml`.
 - Release coupling: the release commit that bumps `[package].version` also sets the registry example in `docs/book/stack_position.md:63` and `Cargo.toml:6` to it; `tools/check_registry_version.py` fails `verify` otherwise.
-- Oracle: `GET https://crates.io/api/v1/crates/iris-viz` returns `max_version` 0.1.5 and `git tag -l crate-iris-viz-v0.1.5` lists the tag. Fails at the basis.
+- Oracle: `GET https://crates.io/api/v1/crates/iris-viz` returns `max_version` 0.1.5; `git tag -l crate-iris-viz-v0.1.5` lists the tag; `CHANGELOG.md` at that tag holds a `## 0.1.5` heading. Fails at the basis. Release-time step: the SemVer gate (`cargo semver-checks` against the published 0.1.4) passes for the candidate.
+- Next: on release authority, bump `[package].version`, re-head the `CHANGELOG.md` entries under 0.1.5, set the two registry examples, run the SemVer gate, and release through the workflow.
 - Class: `[patch]` release. basis: fadf56b5d6f921dd4d42aeb70756b9bd4a13e959.
 
 <a id="IRIS-019"></a>
@@ -74,15 +76,6 @@
 - Gap: at CFDrs `b76f00a72132`, `palette.rs:1-7` defines `cancer_cav_color` (linear #FFD700 to #CC0000), called at `svg.rs:158`; `analysis_field/color.rs:3` already uses `NamedColorMap`. Searching non-example, non-test sources for `* 255` and `as u8` finds only `palette.rs:4-5`.
 - Oracle: `git grep -n cancer_cav_color -- crates` matches nothing at CFDrs' default-branch commit. Fails at the basis (7 matches).
 - Class: `[arch]` `[minor]`. basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
-
-<a id="IRIS-020"></a>
-## IRIS-020 — Re-point ladder and ADR 0003 ids that resolve to nothing
-- Status: todo; priority: verification; milestone: M-contract-verification; needs: none.
-- Outcome: every `IRIS-nnn` in `backlog/milestones.md` and ADR 0003 names a board heading or a commit with its `Item:` trailer.
-- Scope: `backlog/milestones.md:5`, `docs/adr/0003-release-scope-1-0.md:11-12`; moving an exit check needs an ADR 0003 revision note and a judge verdict.
-- Gap: IRIS-006 is delivered and has no board heading; `git log --all --grep='^Item: IRIS-006'` lists none (IRIS-010, 014 and 016 have 2, 1 and 5).
-- Oracle: for each id in those files, a heading `<a id="IRIS-nnn">` exists at the default-branch commit or `git log --all --grep="^Item: IRIS-nnn"` is nonempty. Fails for IRIS-006.
-- Class: `[docs]` `[patch]`. basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
 
 <a id="IRIS-003"></a>
 ## IRIS-003 — Crates.io release automation
