@@ -85,18 +85,7 @@
 - Outcome: the direction and order of magnitude in `docs/verification/lookup-table-sample.md` are confirmed or corrected by a controlled or load-invariant measurement.
 - Scope: `benches/lookup_table_sample.rs`, `docs/verification/lookup-table-sample.md`, `docs/book/colormaps.md`.
 - Non-goals: optimizing a map; changing the bench cases without recording the change.
-- Gap: the record is three runs on a host 59% to 78% busy, load sampled once before them, no core isolation or priority change; it supports direction and order of magnitude only and carries no noise bound.
+- Gap: the records are two sets of three runs on a contended host (59% to 78% sampled once before the first set; 29% to 100% sampled during the second, set medians 36% to 75%), no core isolation or priority change; they support direction and order of magnitude only and carry no noise bound.
 - Oracle: either (a) runs under core affinity with lowered contender priority, or a host bench lease, with load sampled during every run and a noise bound derived from a control independent of the judged runs, replace the record's observations; or (b) instruction counts for the same 15 cases are recorded. Fails at the basis: the record holds neither.
-- Next: run (a) on a quiet host window with the committed bench unchanged, sampling load during each run.
-- Class: `[verification]` `[patch]`. basis: 41d828593aee43cf533f19a7859d2b252138acfa.
-
-<a id="IRIS-025"></a>
-## IRIS-025 — Explain the closed-form lookup-table slowdown
-- Status: todo; priority: tightening; milestone: M-contract-verification; needs: none.
-- Outcome: the cause of `LookupTable::sample` costing more than direct evaluation for `Grayscale` and `BlueRed` in a sweep is settled from codegen, and the book states when a table is worth building.
-- Scope: `benches/lookup_table_sample.rs` (the reduction shape), `docs/book/colormaps.md`; `src/color/map/{sequential,diverging}.rs` read for codegen inspection only.
-- Non-goals: changing `LookupTable` or any map before the cause is known.
-- Gap: two untested explanations (closed-form arithmetic vectorizes across the sweep; the sequential `f32` sum is a dependent add chain common to every case).
-- Oracle: assembly of the `Grayscale` direct sweep (`cargo asm` or `--emit=asm`) shows whether it is vector code and where the reduction chain sits; a bench variant that sums into independent partial sums keeps or removes the gap in the smoke-visible case list, and the book names which explanation holds. Fails at the basis: no codegen evidence exists.
-- Next: inspect the assembly of the direct and table sweeps for `Grayscale`.
-- Class: `[tightening]` `[patch]`. basis: 41d828593aee43cf533f19a7859d2b252138acfa.
+- Next: run (a) on a quiet host window with the bench's fifteen original cases unchanged, sampling load during each run.
+- Class: `[verification]` `[patch]`. basis: 545d17c95270fc8745af8074bdaa91339bf4bcfe.

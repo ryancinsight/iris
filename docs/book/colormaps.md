@@ -108,9 +108,15 @@ sets the quantization step of the cached law.
 The cache is not uniformly faster. A contended wall-clock observation of a
 batch sweep found it faster by roughly an order of magnitude than direct
 evaluation for `Viridis`, `Turbo` and `NamedColorMap::Viridis`, and slower by
-roughly a factor of two for the closed-form `Grayscale` and `BlueRed`.
-`docs/verification/lookup-table-sample.md` gives the cases, the run-to-run
-variation and what is unmeasured; no finer ratio is claimed.
+roughly a factor of two to three for `Grayscale` and `BlueRed`. The assembly
+explains the second result: the red channel of those two maps is the input
+value, so direct evaluation leaves nothing to compute but the sum, while a table
+adds an index computation and a load per element. A table is worth building
+when evaluating the map costs more than that lookup, as the interpolated
+palettes do, and not for a map whose channels are the input or one
+subtraction from it. `docs/verification/lookup-table-sample.md` gives the cases,
+the assembly, the run-to-run variation and what is unmeasured; no finer ratio is
+claimed.
 
 Indexing rounds the exact represented coordinate against the ideal uniform
 grid, with midpoint ties choosing the higher entry. Byte conversion uses the
