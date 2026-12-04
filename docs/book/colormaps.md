@@ -105,6 +105,13 @@ strategy adds no runtime storage. `LookupTable::sample` selects the *nearest*
 of those `N` entries; it does not interpolate between them, so table resolution
 sets the quantization step of the cached law.
 
+The cache is not uniformly faster. A contended wall-clock observation of a
+batch sweep found it faster by roughly an order of magnitude than direct
+evaluation for `Viridis`, `Turbo` and `NamedColorMap::Viridis`, and slower by
+roughly a factor of two for the closed-form `Grayscale` and `BlueRed`.
+`docs/verification/lookup-table-sample.md` gives the cases, the run-to-run
+variation and what is unmeasured; no finer ratio is claimed.
+
 Indexing rounds the exact represented coordinate against the ideal uniform
 grid, with midpoint ties choosing the higher entry. Byte conversion uses the
 same quantizer at 256 levels. The [quantization proof](quantization.md) states

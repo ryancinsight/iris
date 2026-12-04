@@ -33,6 +33,13 @@ serde = { version = "1.0", default-features = false, features = ["derive"], opti
 
 [dev-dependencies]
 serde_json = "1.0"
+# Statistics-driven timing for the `lookup_table_sample` bench. Default features
+# (plotting, parallel analysis) are unused: the bench reads estimates, not plots.
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "lookup_table_sample"
+harness = false
 
 [lints.rust]
 missing_docs = "deny"

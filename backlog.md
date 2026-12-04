@@ -8,7 +8,6 @@
 - Outcome: Qualify the field-view and color-map contracts used by renderers. Follow the [release scope](docs/adr/0003-release-scope-1-0.md) and [milestone exits](backlog/milestones.md). Planning targets for `iris-viz` are 0.1.5, then 0.2.0, then 1.0.0. Verification alone can advance the current version.
 - Representative manifest `iris-viz 0.1.4`. Target 1.0.0.
 - [ ] [patch] Replay the zero-cardinality ScalarFieldView regression and its nonempty controls. Check the output length and the rejection of inconsistent shapes.
-- [ ] [patch] Verify the named map reference values, then measure direct evaluation against LookupTable at the resolutions in IRIS-015. Attach the reference colors and benchmark intervals.
 - [ ] [major] Reconcile the consumer table with actual renderer calls and verify a clean iris-viz consumer. Close the documentation and registry gates under ADR 0003.
 - [ ] [patch] **0.1.5.** Release `iris-viz` 0.1.5 ([IRIS-023](#IRIS-023)). The zero and nonzero extent permutations of a field view are already checked by `tests/zero_cardinality_permutations.rs`.
 - [ ] [minor] **0.2.0.** Pass the field through a real renderer. Compare palette endpoints and quantization transitions to the public color contract and verify the returned extent and buffer length.
@@ -47,16 +46,6 @@
 - Co-evolution: ritk `99be8f8c2ba9` calls `Normalized::from_u8` at 8 sites (7 in `ritk-snap`, 1 in `ritk-vtk` at `domain/mapper.rs:186`) and cites it in `docs/adr/0011-iris-visualization-provider.md:33`; `CFDrs`, metis and kwavers call none. No ritk board file names it. The removal breaks 0.1.x, which 0.2.0 admits; a ritk migration item lands after this one.
 - Class: `[arch]` `[major]` (public item removal). basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
 
-<a id="IRIS-015"></a>
-## IRIS-015 — Measure the lookup-table fast path
-- Status: todo; priority: tightening; milestone: M-contract-verification; needs: none.
-- Outcome: the premise behind `LookupTable` (a cached nearest-entry lookup beats direct map evaluation) is measured.
-- Scope: criterion bench `lookup_table_sample` comparing `LookupTable::<M, N>::sample` with `M::sample` for `Grayscale`, `BlueRed`, `Viridis`, `Turbo` and `NamedColorMap` at two or three resolutions; a committed wall-clock budget.
-- Non-goals: optimizing a map before a profile names its bound.
-- Oracle: `cargo test --locked --bench lookup_table_sample` passes inside the test budget; the committed baseline records median and confidence interval per case with the machine class in the header.
-- Gap: iris has no `benches/` directory; `README.md:28` claims allocation-free lookup tables with no timing behind it.
-- Class: `[perf]` `[patch]`. basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
-
 <a id="IRIS-004"></a>
 ## IRIS-004 — Kwavers color-law consolidation
 - Status: todo; priority: tightening; milestone: M-contract-verification; needs: none.
@@ -89,3 +78,25 @@
 - Oracle: `GET https://crates.io/api/v1/crates/iris-viz` returns `trustpub_only: true`. Fails at the basis.
 - Risk/class: `[patch]` release infrastructure.
 - basis: 6ac18225deb0af1631fa1a5f76cc360b5a6c6b6b.
+
+<a id="IRIS-024"></a>
+## IRIS-024 — Confirm the lookup-table timing under controlled conditions
+- Status: todo; priority: verification; milestone: M-contract-verification; needs: none.
+- Outcome: the direction and order of magnitude in `docs/verification/lookup-table-sample.md` are confirmed or corrected by a controlled or load-invariant measurement.
+- Scope: `benches/lookup_table_sample.rs`, `docs/verification/lookup-table-sample.md`, `docs/book/colormaps.md`.
+- Non-goals: optimizing a map; changing the bench cases without recording the change.
+- Gap: the record is three runs on a host 59% to 78% busy, load sampled once before them, no core isolation or priority change; it supports direction and order of magnitude only and carries no noise bound.
+- Oracle: either (a) runs under core affinity with lowered contender priority, or a host bench lease, with load sampled during every run and a noise bound derived from a control independent of the judged runs, replace the record's observations; or (b) instruction counts for the same 15 cases are recorded. Fails at the basis: the record holds neither.
+- Next: run (a) on a quiet host window with the committed bench unchanged, sampling load during each run.
+- Class: `[verification]` `[patch]`. basis: 41d828593aee43cf533f19a7859d2b252138acfa.
+
+<a id="IRIS-025"></a>
+## IRIS-025 — Explain the closed-form lookup-table slowdown
+- Status: todo; priority: tightening; milestone: M-contract-verification; needs: none.
+- Outcome: the cause of `LookupTable::sample` costing more than direct evaluation for `Grayscale` and `BlueRed` in a sweep is settled from codegen, and the book states when a table is worth building.
+- Scope: `benches/lookup_table_sample.rs` (the reduction shape), `docs/book/colormaps.md`; `src/color/map/{sequential,diverging}.rs` read for codegen inspection only.
+- Non-goals: changing `LookupTable` or any map before the cause is known.
+- Gap: two untested explanations (closed-form arithmetic vectorizes across the sweep; the sequential `f32` sum is a dependent add chain common to every case).
+- Oracle: assembly of the `Grayscale` direct sweep (`cargo asm` or `--emit=asm`) shows whether it is vector code and where the reduction chain sits; a bench variant that sums into independent partial sums keeps or removes the gap in the smoke-visible case list, and the book names which explanation holds. Fails at the basis: no codegen evidence exists.
+- Next: inspect the assembly of the direct and table sweeps for `Grayscale`.
+- Class: `[tightening]` `[patch]`. basis: 41d828593aee43cf533f19a7859d2b252138acfa.
