@@ -40,10 +40,10 @@ const CASES_PER_MAP: u64 = 5;
 /// Total benchmarks in this binary.
 const CASES: u64 = MAPS * CASES_PER_MAP;
 
-/// Independent accumulators in the `_partial_sums` reductions: eight `f32`
-/// lanes are two 128-bit vectors on baseline x86-64 and give the adds enough
-/// independent chains to overlap, where one accumulator serializes every add
-/// behind the one before it.
+/// Independent accumulators in the `_partial_sums` reductions: eight give the
+/// adds enough independent chains to overlap, where one accumulator serializes
+/// every add behind the one before it. The direct sweep compiles them to two
+/// 128-bit vectors on baseline x86-64; the table sweep keeps eight scalars.
 const PARTIAL_SUMS: usize = 8;
 
 /// Warm-up per case, in milliseconds.

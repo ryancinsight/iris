@@ -122,8 +122,11 @@ merging is the likely reason (not verified separately).
   a conditional move, a bounds compare that reaches a panic path), then load the
   4-byte red channel of the entry, at a 16-byte stride, and add it with one
   `addss`. No packed arithmetic appears in either table sweep, with or without
-  partial sums; the partial-sum table sweep's only packed instructions are
-  `movaps` saves and restores of callee-saved registers.
+  partial sums. The partial-sum table sweep keeps its eight accumulators as
+  scalars: counting every mnemonic of `red_sum_partial<table_red<Grayscale,
+  256>>`, its only SSE instructions are 16 `addss`, 16 `xorps` (each zeroes
+  one of `%xmm0` to `%xmm7`, in two runs of eight) and 4 `movaps` (saves and
+  restores of `%xmm6` and `%xmm7`); no `addps` occurs.
 
 ## Second record: partial sums, load sampled during the runs
 
