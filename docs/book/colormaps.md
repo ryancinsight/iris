@@ -85,12 +85,13 @@ let color = map.sample(Normalized::from_u8(128));
 
 ## Table-Defined Maps
 
-`Viridis`, `Inferno`, `Plasma`, `Magma`, `Turbo`, `Jet`, and `Bone` are
-table-defined: each stores three per-channel control-point tables, and `sample`
-evaluates a piecewise-linear interpolation between the two bracketing control
-points in normalized sRGB-encoded RGB space. Each output channel therefore lies
-in the convex hull of its bracketing control values, and since all control
-points are in `[0, 1]`, the RGBA invariant is preserved under interpolation.
+Viridis, Inferno, Plasma, Magma and Turbo store one RGB triple per control
+point. They have four or eight equal intervals. A single scaled coordinate
+therefore selects the lower RGB triple and the interpolation weight for all
+three channels. Bone and Jet locate the interval for each channel separately
+because their knots differ. All seven interpolate in normalized sRGB-encoded
+space between neighboring control values. Each result lies within the convex hull
+of those values, preserving the normalized channel bounds.
 
 The [reference agreement chapter](palette-reference.md) states the measured
 per-channel differences for the seven approximations and their finite-grid scope.
@@ -105,18 +106,21 @@ strategy adds no runtime storage. `LookupTable::sample` selects the *nearest*
 of those `N` entries; it does not interpolate between them, so table resolution
 sets the quantization step of the cached law.
 
-The cache is not uniformly faster. A contended wall-clock observation of a
-batch sweep found it faster by roughly an order of magnitude than direct
-evaluation for `Viridis`, `Turbo` and `NamedColorMap::Viridis`, and slower by
-roughly a factor of two to three for `Grayscale` and `BlueRed`. The assembly
-explains the second result: the red channel of those two maps is the input
-value, so direct evaluation leaves nothing to compute but the sum, while a table
-adds an index computation and a load per element. A table is worth building
-when evaluating the map costs more than that lookup, as the interpolated
-palettes do, and not for a map whose channels are the input or one
-subtraction from it. `docs/verification/lookup-table-sample.md` gives the cases,
-the assembly, the run-to-run variation and what is unmeasured; no finer ratio is
-claimed.
+The tradeoff depends on the color law and the workload. The red-channel sweep
+in `docs/verification/lookup-table-sample.md` measured the earlier per-channel
+search implementation of the interpolated palettes; the `uniform_palette`
+benchmark measures direct full-color writes with the shared RGB sampler. Use the
+same output workload when choosing between direct sampling and nearest-entry
+lookup.
+
+For `Grayscale` and `BlueRed` the same sweep found the table slower by roughly a
+factor of two to three, and the assembly explains it: the red channel of those
+two maps is the input value, so direct evaluation leaves nothing to compute but
+the sum, while a table adds an index computation and a load per element. A table
+is worth building only when evaluating the map costs more than that lookup, and
+not for a map whose channels are the input or one subtraction from it. The
+document gives the cases, the assembly, the run-to-run variation and what is
+unmeasured; no finer ratio is claimed.
 
 Indexing rounds the exact represented coordinate against the ideal uniform
 grid, with midpoint ties choosing the higher entry. Byte conversion uses the

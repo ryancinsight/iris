@@ -11,6 +11,10 @@ Atlas audited [`972854f1`](https://github.com/ryancinsight/iris/commit/972854f11
 
 ## Release checklist
 
+Next local patch target: `iris-viz 0.1.5`.
+
+- [x] [patch] Verify bitwise palette equivalence at knot neighbors and across the unit interval, measure full-color writes, and record control-data size. [Verification](../gap_audit.md#uniform-rgb-palette-sampling).
+
 - [ ] Select the next local patch or an existing artifact for evidence-only work. Record the source, resolved crate graph and acceptance target for field views, color mapping, physical cursor and units.
 - [ ] Close the required incoming gates for the selected crate and run the normal product path. Record native target/device, independent oracle and clean consumer evidence where required.
 - [ ] Close the named outgoing handoffs. Record the reviewed artifact or Git revision, consumer lock, enabled feature and acceptance output. Repeat when a dependency or support claim changes.

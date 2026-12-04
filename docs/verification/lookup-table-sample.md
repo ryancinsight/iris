@@ -134,6 +134,15 @@ each run: run 1 over the build and the run (381 samples, median 74.5%, range
 The host stayed shared and contended in all three, so the table supports
 direction and order of magnitude only.
 
+Both records ran against revision `545d17c`, before the five uniform palettes
+(`Plasma`, `Viridis`, `Inferno`, `Magma`, `Turbo`) moved to one shared RGB
+sampler. Their `direct` figures here, and so the table-against-direct ratios for
+`Viridis`, `Turbo` and `NamedColorMap::Viridis`, describe the earlier sampler
+and are not a measurement of the current one. `Grayscale` and `BlueRed` sample
+through code that sampler change did not touch, so the codegen and
+partial-sum findings below for those two maps hold at the current revision (the
+assembly was read at `545d17c`).
+
 | Map | Case | Run 1 | Run 2 | Run 3 |
 | --- | --- | --- | --- | --- |
 | Grayscale | direct | 0.42 | 0.41 | 0.39 |
