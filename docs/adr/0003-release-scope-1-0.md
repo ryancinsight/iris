@@ -43,4 +43,5 @@ Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
   its place.
 - Revision 2026-12-04: the lookup-table timing item is delivered and has no
   board item, so it leaves the open-work list; the M-contract-verification exit
-  names the `lookup_table_sample` bench target in its place.
+  names the `lookup_table_sample` bench target in its place. Evidence: the
+  bench and `docs/verification/lookup-table-sample.md`.

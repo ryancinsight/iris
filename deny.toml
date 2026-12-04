@@ -10,6 +10,9 @@ confidence-threshold = 0.93
 allow = [
     "Apache-2.0",
     "MIT",
+    # `unicode-ident` is `(MIT OR Apache-2.0) AND Unicode-3.0`; it enters through
+    # `proc-macro2`, reached by the `serde` feature's `serde_derive` and by the
+    # `criterion` dev-dependency.
     "Unicode-3.0",
 ]
 
