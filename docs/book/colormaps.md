@@ -106,11 +106,21 @@ strategy adds no runtime storage. `LookupTable::sample` selects the *nearest*
 of those `N` entries; it does not interpolate between them, so table resolution
 sets the quantization step of the cached law.
 
-The tradeoff depends on the color law and the workload. The original red-channel
-sweep in `docs/verification/lookup-table-sample.md` measured the earlier
-per-channel search implementation. The `uniform_palette` benchmark measures
-direct full-color writes with the shared RGB sampler. Use the same output
-workload when choosing between direct sampling and nearest-entry lookup.
+The tradeoff depends on the color law and the workload. The red-channel sweep
+in `docs/verification/lookup-table-sample.md` measured the earlier per-channel
+search implementation of the interpolated palettes; the `uniform_palette`
+benchmark measures direct full-color writes with the shared RGB sampler. Use the
+same output workload when choosing between direct sampling and nearest-entry
+lookup.
+
+For `Grayscale` and `BlueRed` the same sweep found the table slower by roughly a
+factor of two to three, and the assembly explains it: the red channel of those
+two maps is the input value, so direct evaluation leaves nothing to compute but
+the sum, while a table adds an index computation and a load per element. A table
+is worth building only when evaluating the map costs more than that lookup, and
+not for a map whose channels are the input or one subtraction from it. The
+document gives the cases, the assembly, the run-to-run variation and what is
+unmeasured; no finer ratio is claimed.
 
 Indexing rounds the exact represented coordinate against the ideal uniform
 grid, with midpoint ties choosing the higher entry. Byte conversion uses the

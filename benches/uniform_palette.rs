@@ -9,7 +9,9 @@ use iris::color::{ColorMap, Normalized, Rgba};
 fn measure<M: ColorMap>(criterion: &mut Criterion, name: &str, map: M, field: &[Normalized]) {
     let mut pixels = vec![map.sample(field[0]); field.len()];
     let mut group = criterion.benchmark_group("uniform_rgb");
-    group.throughput(Throughput::Elements(field.len() as u64));
+    group.throughput(Throughput::Elements(
+        u64::try_from(field.len()).expect("invariant: a slice length fits u64"),
+    ));
     group.bench_function(name, |b| {
         b.iter(|| {
             for (pixel, &value) in pixels.iter_mut().zip(black_box(field)) {
