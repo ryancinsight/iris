@@ -99,15 +99,17 @@ Not measured: absolute speed on a quiet host, other maps, other resolutions (a
 from a larger working set. The sweep is a batch of 1,024 independent samples; a
 per-sample call in a loop with other work may differ.
 
-## Codegen of the closed-form cases
+## Codegen of the reduction sweeps
 
-The sweeps were compiled with `cargo rustc --bench lookup_table_sample
---profile bench -- --emit asm -C codegen-units=1` (toolchain `1.97.0`, x86-64
-Windows). Single codegen unit and `#[inline(never)]` on the two reduction
-functions make each sweep a separate symbol in the inspection build; the timed
-build uses the default codegen units. `BlueRed` has no symbol of its own in the
-output; its red channel is identical to that of `Grayscale`, and function
-merging is the likely reason (not verified separately).
+The sweeps were compiled with `cargo rustc --locked --bench
+lookup_table_sample --profile bench -- --emit asm -C codegen-units=1 -C
+symbol-mangling-version=v0` (toolchain `1.97.0`, x86-64 Windows) on an export of
+`0e9d72ce`, and every instruction count below is taken over every mnemonic of
+its function in that assembly. Single codegen unit and `#[inline(never)]` on the
+two reduction functions make each sweep a separate symbol in the inspection
+build; the timed build uses the default codegen units. `BlueRed` has no sweep
+symbol of its own: its `bench_map` calls the `Grayscale` symbols, so the two
+maps share one compiled sweep.
 
 - `Grayscale::sample` returns `[value; 3]` and `BlueRed::sample` returns
   `[value, 0.0, 1.0 - value]`. The red channel of both is the input value
@@ -115,8 +117,12 @@ merging is the likely reason (not verified separately).
   remains. The `direct` sweep compiles to eight scalar `addss` instructions per
   loop trip, each loading an input element and adding it into one accumulator:
   a dependent chain, no packed instruction, no multiply.
-- The `direct_partial_sums` sweep compiles to packed `addps` on two independent
-  128-bit accumulators.
+- For `Grayscale` and `BlueRed`, the `direct_partial_sums` sweep compiles to
+  packed `addps` on two independent 128-bit accumulators (18 `addps`). The
+  `direct_partial_sums` sweeps of the other three maps contain no packed
+  arithmetic and no `addps`: `Viridis` and `Turbo` hold 25 `addss`, 27 `subss`
+  and 18 `mulss` among their SSE instructions, `NamedColorMap` (the
+  `NamedColorMap::Viridis` case) holds 16 `addss`.
 - The `table_256` and `table_4096` sweeps convert the input to an entry index
   with integer operations (exponent and mantissa extraction, a variable shift,
   a conditional move, a bounds compare that reaches a panic path), then load the
@@ -125,7 +131,7 @@ merging is the likely reason (not verified separately).
   partial sums. The partial-sum table sweep keeps its eight accumulators as
   scalars: counting every mnemonic of `red_sum_partial<table_red<Grayscale,
   256>>`, its only SSE instructions are 16 `addss`, 16 `xorps` (each zeroes
-  one of `%xmm0` to `%xmm7`, in two runs of eight) and 4 `movaps` (saves and
+  one of `%xmm0` to `%xmm7`, in two groups of eight) and 4 `movaps` (saves and
   restores of `%xmm6` and `%xmm7`); no `addps` occurs.
 
 ## Second record: partial sums, load sampled during the runs
@@ -149,7 +155,10 @@ table-against-direct ratios for `Viridis`, `Turbo` and `NamedColorMap::Viridis`,
 describe the earlier sampler and are not a measurement of the current one.
 `Grayscale` and `BlueRed` sample through code that sampler change did not
 touch, so the codegen section above and the partial-sum comparison below hold
-for those two maps at the current revision (the assembly was read at `545d17c`).
+for those two maps at the current revision. The assembly counts were read from
+a build of `0e9d72ce`, not of `545d17c`; between the two, `src` differs only in
+`interpolation.rs` and `table.rs`, which neither `sequential.rs` (`Grayscale`)
+nor `lookup_table.rs` refers to.
 
 | Map | Case | Run 1 | Run 2 | Run 3 |
 | --- | --- | --- | --- | --- |
@@ -188,9 +197,10 @@ were open. The assembly and the second record settle them in direction:
   reduced red channel is the input itself; the sweep is the reduction alone,
   and it is scalar.
 - The sequential `f32` sum as the cost holds for the direct cases. Replacing it
-  with independent accumulators, which vectorize, lowered `Grayscale` and
-  `BlueRed` direct cost from 0.39 to 0.42 ns to 0.045 to 0.049 ns, a factor of
-  about 8 to 9 in all six run-by-map cells.
+  with independent accumulators, which the `Grayscale` and `BlueRed` direct
+  sweep compiles to packed `addps`, lowered `Grayscale` and `BlueRed` direct
+  cost from 0.39 to 0.42 ns to 0.045 to 0.049 ns, a factor of about 8 to 9 in
+  all six run-by-map cells.
 - The table is slower than direct evaluation for these two maps because it adds
   an index computation and a load per element that the direct sweep does not
   have, not because direct evaluation is fast arithmetic. With the chain
