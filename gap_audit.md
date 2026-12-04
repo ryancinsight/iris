@@ -1,5 +1,45 @@
 # Iris gap audit
 
+## Uniform RGB palette sampling
+
+The 0.1.5 development checklist includes this compatible optimization. Plasma,
+Viridis, Inferno, Magma and Turbo have 37 RGB knots in total. Their control
+data occupies 444 bytes (37 × 3 × 4), down from 888 bytes (37 × 3 × 2 × 4).
+The maps allocate no heap storage. In the arm64 release library object,
+`xcrun size -m` reported 1,328 → 896 bytes for `__TEXT,__const` and
+3,868 → 3,060 bytes for `__TEXT,__text`. Those section sizes describe that
+library object. A consumer’s inlining and linking can change its footprint.
+
+The [sampler](src/color/map/interpolation.rs) specializes for the four- and
+eight-interval grids. Scaling by the power of two is exact for every validated
+binary32 coordinate. The integer part identifies the same interval as a knot
+search, and subtraction yields the same fraction as division by the original
+spacing. The upper endpoint returns its stored color directly. The
+[regression test](tests/uniform_palette.rs) compares all four channel bit
+patterns to an independent linear scan using the original control values.
+It includes both zero signs, subnormals, knot neighbors, and 4,097 grid points.
+An external release build also compared all five maps with registry
+`iris-viz = "=0.1.4"`, stepping through binary32 encodings from +0 to 1
+by 1,021 and explicitly adding −0 and 1. All 5,217,215 RGBA comparisons matched.
+
+The [benchmark](benches/uniform_palette.rs) writes all four channels into a
+reused buffer of 4,096 pixels. The input is a bit-reversed dyadic grid.
+Both revisions used the same harness, release profile, Rust 1.97.0 and Apple
+M4 Max. Run `cargo bench --locked --bench uniform_palette` on each
+revision, adding the candidate's bench and its Cargo bench declaration to
+[the baseline](https://github.com/ryancinsight/iris/tree/545d17c95270fc8745af8074bdaa91339bf4bcfe).
+Each cell is Criterion's point estimate in microseconds per complete buffer.
+The second comparison ran in reverse order. These timings describe this host
+and workload. End-to-end renderer latency and other architectures remain open.
+
+| Map | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Plasma | 24.246 | 3.6953 | 21.935 | 3.6521 |
+| Viridis | 27.153 | 3.6402 | 21.916 | 3.6642 |
+| Inferno | 28.374 | 3.7517 | 28.721 | 3.6443 |
+| Magma | 28.309 | 4.1768 | 31.098 | 3.7757 |
+| Turbo | 28.421 | 3.6630 | 30.351 | 3.6313 |
+
 ## Incremental release baseline
 
 Reviewed [iris-viz 0.1.4](Cargo.toml) at [a902e959ed89](https://github.com/ryancinsight/iris/tree/a902e959ed893baf899a96c5e973f1bfecc40df9). The exact version appears in the [registry](https://crates.io/crates/iris-viz/0.1.4).

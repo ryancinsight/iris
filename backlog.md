@@ -6,6 +6,7 @@
 ## IRIS-STABLE-QUALIFICATION — iris stable-release qualification [patch] — todo
 - priority: verification; milestone: M-contract-verification; basis: `a902e959ed89`.
 - Outcome: Qualify the field-view and color-map contracts used by renderers. Follow the [release scope](docs/adr/0003-release-scope-1-0.md) and [milestone exits](backlog/milestones.md). Planning targets for `iris-viz` are 0.1.5, then 0.2.0, then 1.0.0. Verification alone can advance the current version.
+- [x] [patch] Consolidate the five shared-grid palettes. Compare full RGBA output to the released law and measure direct sampling into caller storage. [Measurements and residual performance work](gap_audit.md#uniform-rgb-palette-sampling).
 - Representative manifest `iris-viz 0.1.4`. Target 1.0.0.
 - [ ] [patch] Replay the zero-cardinality ScalarFieldView regression and its nonempty controls. Check the output length and the rejection of inconsistent shapes.
 - [ ] [major] Reconcile the consumer table with actual renderer calls and verify a clean iris-viz consumer. Close the documentation and registry gates under ADR 0003.
