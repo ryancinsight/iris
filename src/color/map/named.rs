@@ -11,7 +11,9 @@ use crate::color::{Normalized, Rgba};
 /// `display_order` is the published `ALL` order, which is deliberately not the
 /// declaration order. The entries are the declaration order: it pins the ADR
 /// 0002 implicit discriminants, so `BlueRed` stays last. Each entry is
-/// `(docs, Variant, label, strategy)`.
+/// `(docs, Variant, label, strategy)`. `ALL` has one slot per entry, so a
+/// `display_order` shorter or longer than the entries fails to compile, and a
+/// repeated or substituted name fails `all_contains_each_variant_once`.
 macro_rules! named_color_maps {
     (
         display_order: [$($display:ident),+ $(,)?];
@@ -35,8 +37,12 @@ macro_rules! named_color_maps {
         }
 
         impl NamedColorMap {
+            /// Number of declared variants, counted from the entries so that
+            /// `ALL` cannot keep a stale length when a variant is added.
+            const VARIANT_COUNT: usize = [$(stringify!($variant)),+].len();
+
             /// Built-in maps in stable display order.
-            pub const ALL: [Self; 14] = [
+            pub const ALL: [Self; Self::VARIANT_COUNT] = [
                 $( Self::$display, )+
             ];
 
