@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 (planned)
+
+### Changed
+
+- [patch] Five uniform scientific palettes now share one interval calculation across RGB channels and store one RGB triple per knot. Sampling preserves the published binary32 channel values.
+
 ## 0.1.4 — 2026-10-30
 
 ### Fixed

@@ -85,12 +85,13 @@ let color = map.sample(Normalized::from_u8(128));
 
 ## Table-Defined Maps
 
-`Viridis`, `Inferno`, `Plasma`, `Magma`, `Turbo`, `Jet`, and `Bone` are
-table-defined: each stores three per-channel control-point tables, and `sample`
-evaluates a piecewise-linear interpolation between the two bracketing control
-points in normalized sRGB-encoded RGB space. Each output channel therefore lies
-in the convex hull of its bracketing control values, and since all control
-points are in `[0, 1]`, the RGBA invariant is preserved under interpolation.
+Viridis, Inferno, Plasma, Magma and Turbo store one RGB triple per control
+point. They have four or eight equal intervals. A single scaled coordinate
+therefore selects the lower RGB triple and the interpolation weight for all
+three channels. Bone and Jet locate the interval for each channel separately
+because their knots differ. All seven interpolate in normalized sRGB-encoded
+space between neighboring control values. Each result lies within the convex hull
+of those values, preserving the normalized channel bounds.
 
 The [reference agreement chapter](palette-reference.md) states the measured
 per-channel differences for the seven approximations and their finite-grid scope.
@@ -105,12 +106,11 @@ strategy adds no runtime storage. `LookupTable::sample` selects the *nearest*
 of those `N` entries; it does not interpolate between them, so table resolution
 sets the quantization step of the cached law.
 
-The cache is not uniformly faster. A contended wall-clock observation of a
-batch sweep found it faster by roughly an order of magnitude than direct
-evaluation for `Viridis`, `Turbo` and `NamedColorMap::Viridis`, and slower by
-roughly a factor of two for the closed-form `Grayscale` and `BlueRed`.
-`docs/verification/lookup-table-sample.md` gives the cases, the run-to-run
-variation and what is unmeasured; no finer ratio is claimed.
+The tradeoff depends on the color law and the workload. The original red-channel
+sweep in `docs/verification/lookup-table-sample.md` measured the earlier
+per-channel search implementation. The `uniform_palette` benchmark measures
+direct full-color writes with the shared RGB sampler. Use the same output
+workload when choosing between direct sampling and nearest-entry lookup.
 
 Indexing rounds the exact represented coordinate against the ideal uniform
 grid, with midpoint ties choosing the higher entry. Byte conversion uses the
