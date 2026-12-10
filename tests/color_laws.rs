@@ -145,28 +145,28 @@ fn analytic_endpoints_and_control_points_are_exact() {
             .sample(normalized(0.5))
             .channels()
             .map(f32::to_bits),
-        [0.204, 0.636, 0.469, 1.0].map(f32::to_bits)
+        [0.127_568, 0.566_949, 0.550_556, 1.0].map(f32::to_bits)
     );
     assert_eq!(
         NamedColorMap::Inferno
             .sample(normalized(0.0))
             .channels()
             .map(f32::to_bits),
-        [0.001, 0.0, 0.014, 1.0].map(f32::to_bits)
+        [0.001_462, 0.000_466, 0.013_866, 1.0].map(f32::to_bits)
     );
     assert_eq!(
         NamedColorMap::Magma
             .sample(normalized(0.0))
             .channels()
             .map(f32::to_bits),
-        [0.001, 0.0, 0.014, 1.0].map(f32::to_bits)
+        [0.001_462, 0.000_466, 0.013_866, 1.0].map(f32::to_bits)
     );
     assert_eq!(
         NamedColorMap::Turbo
             .sample(normalized(1.0))
             .channels()
             .map(f32::to_bits),
-        [0.879, 0.314, 0.065, 1.0].map(f32::to_bits)
+        [0.47960, 0.01583, 0.01055, 1.0].map(f32::to_bits)
     );
     assert_eq!(
         NamedColorMap::CoolWarm

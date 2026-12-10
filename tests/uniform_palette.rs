@@ -1,14 +1,30 @@
-//! Freeze the public control colors and the scalar interpolation rule.
+//! Check the public control colors and scalar interpolation against the pinned reference.
 use iris::color::map::{Inferno, Magma, Plasma, Turbo, Viridis};
 use iris::color::{ColorMap, Normalized};
 use tracing::info_span;
 use tracing_subscriber::fmt::format::FmtSpan;
 
-fn check<M: ColorMap>(map: M, colors: &[[f32; 3]]) {
+const INTERVALS: u16 = 32;
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the public map returns the correctly rounded binary32 reference colors"
+)]
+fn check<M: ColorMap>(map: M, fixture: &[u8]) {
     let _map = info_span!("palette", strategy = std::any::type_name::<M>()).entered();
+    let rows: Vec<[u64; 3]> = serde_json::from_slice(fixture).expect("valid reference RGB");
+    assert_eq!(rows.len(), 256);
+    // Every j/32 selects Matplotlib's 8*j-th row, with the last knot at row 255.
+    let colors: Vec<_> = (0..=INTERVALS)
+        .map(|index| {
+            let row = usize::from((8 * index).min(255));
+            rows[row].map(|bits| f64::from_bits(bits) as f32)
+        })
+        .collect();
     let (knots, inputs) = info_span!("arrange").in_scope(|| {
-        let last = u16::try_from(colors.len() - 1).expect("small reference grid");
-        let knots: Vec<_> = (0..=last).map(|i| f32::from(i) / f32::from(last)).collect();
+        let knots: Vec<_> = (0..=INTERVALS)
+            .map(|i| f32::from(i) / f32::from(INTERVALS))
+            .collect();
         let mut inputs: Vec<_> = (0..=4096_u16).map(|i| f32::from(i) / 4096.0).collect();
         inputs.extend([
             -0.0,
@@ -56,10 +72,6 @@ fn check<M: ColorMap>(map: M, colors: &[[f32; 3]]) {
 }
 
 #[test]
-#[expect(
-    clippy::approx_constant,
-    reason = "0.318 is a published Turbo channel value"
-)]
 fn uniform_maps_preserve_every_channel_at_knots_neighbors_and_interiors() {
     let subscriber = tracing_subscriber::fmt()
         .with_test_writer()
@@ -68,64 +80,22 @@ fn uniform_maps_preserve_every_channel_at_knots_neighbors_and_interiors() {
     let _trace = tracing::subscriber::set_default(subscriber);
     check(
         Plasma,
-        &[
-            [0.050, 0.030, 0.530],
-            [0.250, 0.010, 0.830],
-            [0.800, 0.130, 0.550],
-            [0.960, 0.520, 0.160],
-            [0.940, 0.975, 0.130],
-        ],
+        include_bytes!("fixtures/palette_reference/plasma.json"),
     );
     check(
         Viridis,
-        &[
-            [0.267, 0.005, 0.329],
-            [0.128, 0.407, 0.549],
-            [0.204, 0.636, 0.469],
-            [0.632, 0.829, 0.195],
-            [0.993, 0.906, 0.144],
-        ],
+        include_bytes!("fixtures/palette_reference/viridis.json"),
     );
     check(
         Inferno,
-        &[
-            [0.001, 0.0, 0.014],
-            [0.100, 0.031, 0.184],
-            [0.276, 0.044, 0.397],
-            [0.478, 0.066, 0.467],
-            [0.659, 0.137, 0.432],
-            [0.821, 0.268, 0.326],
-            [0.937, 0.449, 0.208],
-            [0.988, 0.653, 0.118],
-            [0.988, 0.880, 0.381],
-        ],
+        include_bytes!("fixtures/palette_reference/inferno.json"),
     );
     check(
         Magma,
-        &[
-            [0.001, 0.0, 0.014],
-            [0.118, 0.051, 0.260],
-            [0.304, 0.080, 0.437],
-            [0.504, 0.119, 0.500],
-            [0.689, 0.196, 0.483],
-            [0.857, 0.328, 0.422],
-            [0.974, 0.524, 0.384],
-            [0.998, 0.730, 0.524],
-            [0.987, 0.914, 0.764],
-        ],
+        include_bytes!("fixtures/palette_reference/magma.json"),
     );
     check(
         Turbo,
-        &[
-            [0.190, 0.073, 0.022],
-            [0.230, 0.318, 0.545],
-            [0.160, 0.519, 0.698],
-            [0.214, 0.682, 0.634],
-            [0.464, 0.801, 0.455],
-            [0.739, 0.872, 0.260],
-            [0.945, 0.869, 0.168],
-            [0.990, 0.683, 0.085],
-            [0.879, 0.314, 0.065],
-        ],
+        include_bytes!("fixtures/palette_reference/turbo.json"),
     );
 }

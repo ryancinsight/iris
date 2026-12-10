@@ -62,31 +62,31 @@ fn named_approximations_keep_their_documented_reference_agreement() {
             name: "plasma",
             map: NamedColorMap::Plasma,
             json: include_bytes!("fixtures/palette_reference/plasma.json"),
-            bound: [244_878, 150_198, 172_135],
+            bound: [7_688, 5_876, 10_438],
         },
         Reference {
             name: "viridis",
             map: NamedColorMap::Viridis,
             json: include_bytes!("fixtures/palette_reference/viridis.json"),
-            bound: [283_955, 87_324, 193_904],
+            bound: [8_393, 6_309, 6_923],
         },
         Reference {
             name: "inferno",
             map: NamedColorMap::Inferno,
             json: include_bytes!("fixtures/palette_reference/inferno.json"),
-            bound: [82_404, 151_097, 272_143],
+            bound: [5_592, 5_839, 13_530],
         },
         Reference {
             name: "magma",
             map: NamedColorMap::Magma,
             json: include_bytes!("fixtures/palette_reference/magma.json"),
-            bound: [51_013, 83_189, 72_631],
+            bound: [5_510, 6_246, 9_589],
         },
         Reference {
             name: "turbo",
             map: NamedColorMap::Turbo,
             json: include_bytes!("fixtures/palette_reference/turbo.json"),
-            bound: [402_869, 498_381, 387_017],
+            bound: [13_066, 9_536, 20_512],
         },
     ];
     for reference in references {

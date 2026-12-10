@@ -1,10 +1,18 @@
 # Changelog
 
-## 0.1.5 (planned)
+## 0.2.0
+
+### Fixed
+
+- Plasma, Viridis, Inferno, Magma, and Turbo use the Matplotlib 3.11.2
+  reference colors at 33 evenly spaced knots. The largest measured absolute
+  sRGB channel error on the reference grid is now 0.020512. Applications that
+  compare rendered output should update expected colors for these five maps.
 
 ### Changed
 
-- [patch] Five uniform scientific palettes now share one interval calculation across RGB channels and store one RGB triple per knot. Sampling preserves the published binary32 channel values.
+- Five uniform scientific palettes share one interval calculation across RGB
+  channels and store one RGB triple per knot.
 
 ## 0.1.4 — 2026-10-30
 
