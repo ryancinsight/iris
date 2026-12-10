@@ -7,6 +7,7 @@ does not import Iris or derive reference colors from Iris's control points.
 from __future__ import annotations
 
 import argparse
+from fractions import Fraction
 import hashlib
 from importlib import import_module, metadata, util
 import json
@@ -29,6 +30,7 @@ SOURCE_HASHES = {
 LICENSE_HASH = "5a1a81ea301728c8bba2933da832c0cd62229daf20893a024ab3d53244468dbc"
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "tests/fixtures/palette_reference"
+UNIFORM_INTERVALS = 32
 
 
 def digest(data: bytes) -> str:
@@ -69,6 +71,35 @@ def verify_fixtures() -> None:
         ):
             raise ValueError(f"invalid reference RGB dimensions or values: {name}")
     print("verified seven pinned reference fixtures, provenance and license")
+
+
+def report_uniform() -> None:
+    """Print the Rust knots and exact outward ceilings from the pinned fixtures."""
+    def f32(value):
+        return struct.unpack(">f", struct.pack(">f", value))[0]
+
+    for name in PALETTES[2:]:
+        encoded = json.loads((OUTPUT / (name + ".json")).read_text())
+        rows = [[struct.unpack(">d", value.to_bytes(8, "big"))[0] for value in row]
+                for row in encoded]
+        knots = [rows[min(index * 256 // UNIFORM_INTERVALS, 255)]
+                 for index in range(UNIFORM_INTERVALS + 1)]
+        colors = [list(map(f32, row)) for row in knots]
+        maximum = [Fraction(0)] * 3
+        for step in range(1025):
+            left, remainder = divmod(step * UNIFORM_INTERVALS, 1024)
+            right = min(left + 1, UNIFORM_INTERVALS)
+            weight = remainder / 1024.0
+            for channel, expected in enumerate(rows[min(step // 4, 255)]):
+                a, b = colors[left][channel], colors[right][channel]
+                actual = f32(a + f32(weight * f32(b - a)))
+                error = abs(Fraction(actual) - Fraction(expected))
+                maximum[channel] = max(maximum[channel], error)
+
+        print(f"{name}: {[math.ceil(error * 1_000_000) for error in maximum]}")
+        for knot in knots:
+            channels = [f"{value:.6f}" for value in knot]
+            print("        [" + ", ".join(v[:5] + "_" + v[5:] for v in channels) + "],")
 
 
 def bound_distribution(name: str, version: str):
@@ -177,9 +208,12 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="compare only; never rewrite fixtures")
     mode.add_argument("--verify-fixtures", action="store_true", help="verify committed bytes without Matplotlib")
+    mode.add_argument("--report-uniform", action="store_true", help="print uniform knots and bounds using the committed fixtures")
     args = parser.parse_args()
-    if args.verify_fixtures:
+    if args.verify_fixtures or args.report_uniform:
         verify_fixtures()
+        if args.report_uniform:
+            report_uniform()
         return
     license_text, directories = verified_library()
     with tempfile.TemporaryDirectory(prefix="iris-mpl-config-") as directory:

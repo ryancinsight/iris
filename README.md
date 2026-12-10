@@ -16,7 +16,7 @@ use iris::color::{ColorMap, NamedColorMap, Normalized};
 
 let midpoint = Normalized::new(0.5)?;
 let rgba = NamedColorMap::Viridis.sample(midpoint);
-assert_eq!(rgba.channels(), &[0.204, 0.636, 0.469, 1.0]);
+assert_eq!(rgba.channels(), &[0.127_568, 0.566_949, 0.550_556, 1.0]);
 # Ok::<(), iris::IrisError>(())
 ```
 

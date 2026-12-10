@@ -1,9 +1,8 @@
 # Palette Reference Agreement
 
-Iris's seven table-defined named palettes are approximations. Their names do
-not promise exact Matplotlib output or perceptual uniformity. The following
-limits characterize the current implementation on a specified finite grid;
-they are not a newly selected application fidelity requirement.
+Iris's seven table-defined palettes interpolate continuously in sRGB-encoded
+channel space. These measurements compare them to Matplotlib's stepwise
+default lookup on a specified grid.
 
 ## Reference and sampling
 
@@ -36,10 +35,8 @@ Document the decimal ceiling `B = ceil(M * 1_000_000)` in integer millionths.
 Tests prove both `M * 1_000_000 <= B` and `M * 1_000_000 > B - 1` using integer
 cross-products with `D`. No floating-point subtraction, scaling or ceiling can
 erase a remainder.
-For Plasma red, naive float scaling hid a tiny remainder above 0.244877; the
-exact ceiling is 0.244878. A dedicated regression retains that counterexample.
-These bounds do not introduce an application fidelity requirement. Changing
-colors requires re-derivation, not an unexplained tolerance increase.
+A dedicated regression retains a historical counterexample where float scaling
+rounded a Plasma red error down to 0.244877 before taking the ceiling.
 
 ## Measured per-channel bounds
 
@@ -47,18 +44,17 @@ colors requires re-derivation, not an unexplained tolerance increase.
 | --- | ---: | ---: | ---: |
 | Bone | 0.005341 | 0.003498 | 0.003567 |
 | Jet | 0.017756 | 0.013163 | 0.013317 |
-| Plasma | 0.244878 | 0.150198 | 0.172135 |
-| Viridis | 0.283955 | 0.087324 | 0.193904 |
-| Inferno | 0.082404 | 0.151097 | 0.272143 |
-| Magma | 0.051013 | 0.083189 | 0.072631 |
-| Turbo | 0.402869 | 0.498381 | 0.387017 |
+| Plasma | 0.007688 | 0.005876 | 0.010438 |
+| Viridis | 0.008393 | 0.006309 | 0.006923 |
+| Inferno | 0.005592 | 0.005839 | 0.013530 |
+| Magma | 0.005510 | 0.006246 | 0.009589 |
+| Turbo | 0.013066 | 0.009536 | 0.020512 |
 
-These measurements use the unchanged palette values in published Iris 0.1.2
-(commit 345b91f0). Several differences are large; applications requiring close
-agreement should assess the numbers rather than infer fidelity from a palette
-name. No pre-existing numerical accuracy limit identifies these differences as
-production defects, and this verification increment changes no control points.
-The finite grid does not bound the continuous interval or perceptual error.
+Plasma, Viridis, Inferno, Magma and Turbo use 33 knots at `t=j/32`. Each
+knot stores the binary32 rounding of the reference LUT color at that
+coordinate, including row 255 at `t=1`. Between knots, one interpolation
+weight serves all three channels. The five tables occupy 1,980 bytes of RGB
+data in total. The bounds describe the sampled RGB grid.
 
 ## Reproduction and integrity
 
@@ -75,7 +71,9 @@ and hashes of the imported Matplotlib palette sources before sampling, so a
 shadow package cannot produce tables labeled with the pinned provenance.
 
 `cargo test --locked --test palette_reference` compares the actual Iris API to
-the committed reference without requiring Matplotlib at runtime. Existing
-endpoint, interpolation and normalized-color laws remain alongside this
-independent oracle. Matplotlib is not a Rust or production dependency; its
-fixture data retains the upstream terms in `MATPLOTLIB-LICENSE`.
+the committed reference. `cargo test --locked --test uniform_palette` verifies
+every knot and independently interpolates test values between them.
+`python tools/generate_palette_reference.py --report-uniform` prints the five
+uniform tables and recalculates their bounds from the verified fixtures.
+These checks run without Matplotlib. The fixture data retains the upstream
+terms in `MATPLOTLIB-LICENSE`.

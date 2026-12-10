@@ -85,10 +85,10 @@ let color = map.sample(Normalized::from_u8(128));
 
 ## Table-Defined Maps
 
-Viridis, Inferno, Plasma, Magma and Turbo store one RGB triple per control
-point. They have four or eight equal intervals. A single scaled coordinate
-therefore selects the lower RGB triple and the interpolation weight for all
-three channels. Bone and Jet locate the interval for each channel separately
+Viridis, Inferno, Plasma, Magma and Turbo have 32 equal intervals with a
+Matplotlib reference RGB triple at each knot. A single scaled coordinate
+selects the lower RGB triple and the interpolation weight for all three
+channels. Bone and Jet locate the interval for each channel separately
 because their knots differ. All seven interpolate in normalized sRGB-encoded
 space between neighboring control values. Each result lies within the convex hull
 of those values, preserving the normalized channel bounds.
