@@ -1,6 +1,6 @@
 use iris::{
     color::{ColorMap, Normalized},
-    plot::{PlotAxis, PlotRange},
+    plot::{PlotAxis, PlotRange, ScatterDomain},
     view::SeriesView,
 };
 use serde::{Serialize, Serializer, ser::SerializeSeq};
@@ -37,6 +37,7 @@ enum Payload<'a> {
         points: &'a [[f64; 3]],
         markers: Markers<'a>,
         bounds: [[f64; 2]; 3],
+        relative_spans: [f64; 3],
     },
 }
 
@@ -76,14 +77,17 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
                 labels,
                 points,
                 style,
-            } => Payload::Scatter {
-                labels,
-                points,
-                markers: style.into(),
-                bounds: core::array::from_fn(|axis| {
-                    extent(points.iter().map(|point| point[axis])).bounds()
-                }),
-            },
+            } => {
+                let domain = ScatterDomain::from_points(points)
+                    .unwrap_or_else(|| ScatterDomain::from_ranges([PlotRange::unit(); 3]));
+                Payload::Scatter {
+                    labels,
+                    points,
+                    markers: style.into(),
+                    bounds: domain.bounds(),
+                    relative_spans: domain.relative_spans(),
+                }
+            }
         };
         Self {
             title: plot.title,
