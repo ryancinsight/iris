@@ -6,7 +6,9 @@ use iris::{
     plot::{ColorScale, MarkerStyle, PlotKind, PlotView},
     view::SeriesView,
 };
-use iris_plot_wire::{LineEncoder, LinePacket, ScatterEncoder, ScatterPacket, ScatterStyle, WireError};
+use iris_plot_wire::{
+    LineEncoder, LinePacket, ScatterEncoder, ScatterPacket, ScatterStyle, WireError,
+};
 
 const BUDGET: ParseBudget = ParseBudget::new(1024, 64, 0);
 const SCALE: ColorScale<'_> = ColorScale {
@@ -57,12 +59,28 @@ fn ragged_line_packet_matches_independent_bytes_and_preserves_pairs() {
     for (actual, expected) in restored.iter().zip(&series) {
         assert_eq!(actual.name(), expected.name());
         assert_eq!(
-            actual.coordinates().iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
-            expected.coordinates().iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+            actual
+                .coordinates()
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>(),
+            expected
+                .coordinates()
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>()
         );
         assert_eq!(
-            actual.samples().iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
-            expected.samples().iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+            actual
+                .samples()
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>(),
+            expected
+                .samples()
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>()
         );
     }
     let restored_view = PlotView::lines("series", ["Time (s)", "Pressure (Pa)"], &restored);
@@ -75,13 +93,20 @@ fn ragged_line_packet_matches_independent_bytes_and_preserves_pairs() {
 
 #[test]
 fn scatter_packet_matches_independent_bytes_and_preserves_original_indices() {
-    let points = [[0.0, 1.0, 2.0], [-0.0, f64::from_bits(1), f64::NEG_INFINITY]];
+    let points = [
+        [0.0, 1.0, 2.0],
+        [-0.0, f64::from_bits(1), f64::NEG_INFINITY],
+    ];
     let values = [0.5, f64::from_bits(0x7ff8_1234_5678_9abc)];
     let view = PlotView::scatter(
         "points",
         ["X", "Y", "Z"],
         &points,
-        MarkerStyle::Scaled { values: &values, scale: SCALE, radius: 3 },
+        MarkerStyle::Scaled {
+            values: &values,
+            scale: SCALE,
+            radius: 3,
+        },
     )
     .expect("view");
     let encoder = ScatterEncoder::new(view, BUDGET).expect("encoder");
@@ -101,17 +126,38 @@ fn scatter_packet_matches_independent_bytes_and_preserves_original_indices() {
             &mut restored_values,
             "points",
             ["X", "Y", "Z"],
-            ScatterStyle::Scaled { scale: SCALE, radius: 3 },
+            ScatterStyle::Scaled {
+                scale: SCALE,
+                radius: 3,
+            },
         )
         .expect("decoded view");
-    let PlotKind::Scatter { points: actual, style, .. } = view.kind() else {
+    let PlotKind::Scatter {
+        points: actual,
+        style,
+        ..
+    } = view.kind()
+    else {
         panic!("scatter");
     };
     assert_eq!(
-        actual.as_flattened().iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
-        points.as_flattened().iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+        actual
+            .as_flattened()
+            .iter()
+            .map(|v| v.to_bits())
+            .collect::<Vec<_>>(),
+        points
+            .as_flattened()
+            .iter()
+            .map(|v| v.to_bits())
+            .collect::<Vec<_>>()
     );
-    let MarkerStyle::Scaled { values: actual, radius, .. } = style else {
+    let MarkerStyle::Scaled {
+        values: actual,
+        radius,
+        ..
+    } = style
+    else {
         panic!("scaled");
     };
     assert_eq!(radius, 3);
@@ -136,13 +182,19 @@ fn malformed_lengths_flags_and_budgets_do_not_admit_partial_packets() {
     }
     let mut line = LINE;
     line[12] = 1;
-    assert_eq!(LinePacket::new(&line, BUDGET).expect_err("reserved"), WireError::InvalidHeader);
+    assert_eq!(
+        LinePacket::new(&line, BUDGET).expect_err("reserved"),
+        WireError::InvalidHeader
+    );
     line = LINE;
     line[16..20].fill(255);
     assert!(LinePacket::new(&line, BUDGET).is_err());
     let mut scatter = SCATTER;
     scatter[12] = 2;
-    assert_eq!(ScatterPacket::new(&scatter, BUDGET).expect_err("flag"), WireError::InvalidHeader);
+    assert_eq!(
+        ScatterPacket::new(&scatter, BUDGET).expect_err("flag"),
+        WireError::InvalidHeader
+    );
     assert!(LinePacket::new(&LINE, ParseBudget::new(75, 64, 0)).is_err());
     assert!(LinePacket::new(&LINE, ParseBudget::new(76, 2, 0)).is_err());
     assert!(ScatterPacket::new(&SCATTER, ParseBudget::new(79, 64, 0)).is_err());
@@ -170,31 +222,50 @@ fn wrong_target_or_style_leaves_caller_storage_unchanged() {
         radius: 3,
     };
     assert_eq!(
-        scatter.decode_into(&mut points, &mut values, "points", ["X", "Y", "Z"], solid)
+        scatter
+            .decode_into(&mut points, &mut values, "points", ["X", "Y", "Z"], solid)
             .expect_err("metadata mismatch"),
         WireError::StyleMismatch
     );
-    assert_eq!(points.map(|p| p.map(f64::to_bits)), [[17.0_f64.to_bits(); 3]; 2]);
+    assert_eq!(
+        points.map(|p| p.map(f64::to_bits)),
+        [[17.0_f64.to_bits(); 3]; 2]
+    );
     assert_eq!(values.map(f64::to_bits), [17.0_f64.to_bits(); 2]);
 }
 
 #[test]
 fn empty_scatter_retains_the_scalar_style_flag_and_empty_line_is_valid() {
     for style in [
-        MarkerStyle::Solid { color: Rgba::new([1.0; 4]).expect("color"), radius: 1 },
-        MarkerStyle::Scaled { values: &[], scale: SCALE, radius: 1 },
+        MarkerStyle::Solid {
+            color: Rgba::new([1.0; 4]).expect("color"),
+            radius: 1,
+        },
+        MarkerStyle::Scaled {
+            values: &[],
+            scale: SCALE,
+            radius: 1,
+        },
     ] {
         let view = PlotView::scatter("empty", ["X", "Y", "Z"], &[], style).expect("empty");
         let mut bytes = [0; 16];
-        ScatterEncoder::new(view, BUDGET).expect("encoder").encode_into(&mut bytes).expect("encode");
+        ScatterEncoder::new(view, BUDGET)
+            .expect("encoder")
+            .encode_into(&mut bytes)
+            .expect("encode");
         let packet = ScatterPacket::new(&bytes, BUDGET).expect("packet");
         assert_eq!(packet.point_count(), 0);
         assert_eq!(packet.color_count(), 0);
-        assert_eq!(packet.is_scaled(), matches!(style, MarkerStyle::Scaled { .. }));
+        assert_eq!(
+            packet.is_scaled(),
+            matches!(style, MarkerStyle::Scaled { .. })
+        );
     }
     let mut bytes = [0; 16];
     LineEncoder::new(PlotView::lines("empty", ["X", "Y"], &[]), BUDGET)
-        .expect("encoder").encode_into(&mut bytes).expect("encode");
+        .expect("encoder")
+        .encode_into(&mut bytes)
+        .expect("encode");
     let packet = LinePacket::new(&bytes, BUDGET).expect("packet");
     assert_eq!(packet.series_count(), 0);
     let mut storage = [];

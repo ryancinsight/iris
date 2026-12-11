@@ -13,12 +13,12 @@ use core::fmt;
 mod lines;
 mod scatter;
 
-pub use lines::{DecodedLines, LineEncoder, LinePacket};
-pub use scatter::{ScatterEncoder, ScatterPacket, ScatterStyle};
 use iris::{
     plot::{ColorScale, PlotDataError, PlotKind, PlotView},
     view::ScalarFieldView,
 };
+pub use lines::{DecodedLines, LineEncoder, LinePacket};
+pub use scatter::{ScatterEncoder, ScatterPacket, ScatterStyle};
 
 const MAGIC: &[u8; 8] = b"IRIS-HM\x01";
 const HEADER: usize = 16;
@@ -59,7 +59,9 @@ impl fmt::Display for WireError {
             Self::NotHeatmap => formatter.write_str("expected heatmap"),
             Self::NotLines => formatter.write_str("expected line plot"),
             Self::NotScatter => formatter.write_str("expected scatter plot"),
-            Self::StyleMismatch => formatter.write_str("scatter color metadata differs from packet"),
+            Self::StyleMismatch => {
+                formatter.write_str("scatter color metadata differs from packet")
+            }
             Self::InvalidHeader => formatter.write_str("invalid plot wire header"),
             Self::SizeOverflow => formatter.write_str("plot wire size overflow"),
             Self::BudgetExceeded => formatter.write_str("plot wire exceeds parse budget"),

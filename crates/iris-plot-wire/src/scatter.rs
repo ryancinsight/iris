@@ -6,7 +6,10 @@ use iris::{
     plot::{ColorScale, MarkerStyle, PlotKind, PlotView},
 };
 
-use super::{HEADER, ORDER, SCALAR_BYTES, WireError, checked_payload, decode_scalars, encode_scalars, exact_length};
+use super::{
+    HEADER, ORDER, SCALAR_BYTES, WireError, checked_payload, decode_scalars, encode_scalars,
+    exact_length,
+};
 
 const MAGIC: &[u8; 8] = b"IRIS-SC\x01";
 
@@ -40,7 +43,11 @@ impl Layout {
     fn new(count: u32, scaled: bool, budget: ParseBudget) -> Result<Self, WireError> {
         let scalars = u64::from(count) * if scaled { 4 } else { 3 };
         let (_, bytes) = checked_payload(scalars, 16, budget)?;
-        Ok(Self { count, scaled, bytes })
+        Ok(Self {
+            count,
+            scaled,
+            bytes,
+        })
     }
 
     fn count(self) -> usize {
@@ -96,11 +103,19 @@ impl<'a> ScatterEncoder<'a> {
         output[..8].copy_from_slice(MAGIC);
         write_integer(&mut output[8..12], self.layout.count, ORDER)
             .ok_or(WireError::InvalidHeader)?;
-        write_integer(&mut output[12..HEADER], u32::from(self.layout.scaled), ORDER)
-            .ok_or(WireError::InvalidHeader)?;
+        write_integer(
+            &mut output[12..HEADER],
+            u32::from(self.layout.scaled),
+            ORDER,
+        )
+        .ok_or(WireError::InvalidHeader)?;
         encode_scalars(
             &mut output[HEADER..],
-            self.points.as_flattened().iter().chain(self.values).copied(),
+            self.points
+                .as_flattened()
+                .iter()
+                .chain(self.values)
+                .copied(),
         )
     }
 }
@@ -130,7 +145,10 @@ impl<'a> ScatterPacket<'a> {
         };
         let layout = Layout::new(count, scaled, budget)?;
         exact_length(layout.bytes, bytes.len())?;
-        Ok(Self { layout, payload: &bytes[HEADER..] })
+        Ok(Self {
+            layout,
+            payload: &bytes[HEADER..],
+        })
     }
 
     /// Exact number of xyz point records.
@@ -175,7 +193,11 @@ impl<'a> ScatterPacket<'a> {
         decode_scalars(colors, values)?;
         let style = match style {
             ScatterStyle::Solid { color, radius } => MarkerStyle::Solid { color, radius },
-            ScatterStyle::Scaled { scale, radius } => MarkerStyle::Scaled { values, scale, radius },
+            ScatterStyle::Scaled { scale, radius } => MarkerStyle::Scaled {
+                values,
+                scale,
+                radius,
+            },
         };
         PlotView::scatter(title, labels, points, style).map_err(WireError::InvalidPlot)
     }

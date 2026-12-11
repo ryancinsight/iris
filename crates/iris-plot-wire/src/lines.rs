@@ -1,9 +1,14 @@
 //! Ragged paired line series in source-series order.
 
 use consus_core::{ParseBudget, read_integer, write_integer};
-use iris::{plot::{PlotKind, PlotView}, view::SeriesView};
+use iris::{
+    plot::{PlotKind, PlotView},
+    view::SeriesView,
+};
 
-use super::{HEADER, ORDER, WireError, checked_payload, decode_scalars, encode_scalars, exact_length};
+use super::{
+    HEADER, ORDER, WireError, checked_payload, decode_scalars, encode_scalars, exact_length,
+};
 
 const MAGIC: &[u8; 8] = b"IRIS-LN\x01";
 const LENGTH_BYTES: usize = 4;
@@ -19,13 +24,15 @@ fn prefix(series: u32, budget: ParseBudget) -> Result<usize, WireError> {
 }
 
 fn add_pairs(total: u64, count: u32) -> Result<u64, WireError> {
-    total.checked_add(u64::from(count) * 2).ok_or(WireError::SizeOverflow)
+    total
+        .checked_add(u64::from(count) * 2)
+        .ok_or(WireError::SizeOverflow)
 }
 
 fn counts(table: &[u8]) -> impl ExactSizeIterator<Item = u32> + '_ {
-    table.chunks_exact(LENGTH_BYTES).map(|entry| {
-        read_integer(entry, ORDER).expect("admitted four-byte count")
-    })
+    table
+        .chunks_exact(LENGTH_BYTES)
+        .map(|entry| read_integer(entry, ORDER).expect("admitted four-byte count"))
 }
 
 /// Borrowed encoder for a ragged collection of paired line series.
@@ -49,11 +56,21 @@ impl<'a> LineEncoder<'a> {
         let count = u32::try_from(series.len()).map_err(|_| WireError::SizeOverflow)?;
         let prefix = prefix(count, budget)?;
         let scalars = series.iter().try_fold(0_u64, |total, view| {
-            let length = u32::try_from(view.coordinates().len()).map_err(|_| WireError::SizeOverflow)?;
+            let length =
+                u32::try_from(view.coordinates().len()).map_err(|_| WireError::SizeOverflow)?;
             add_pairs(total, length)
         })?;
-        let (_, bytes) = checked_payload(scalars, u64::try_from(prefix).map_err(|_| WireError::SizeOverflow)?, budget)?;
-        Ok(Self { series, count, prefix, bytes })
+        let (_, bytes) = checked_payload(
+            scalars,
+            u64::try_from(prefix).map_err(|_| WireError::SizeOverflow)?,
+            budget,
+        )?;
+        Ok(Self {
+            series,
+            count,
+            prefix,
+            bytes,
+        })
     }
 
     /// Exact encoded length in bytes.
@@ -72,13 +89,20 @@ impl<'a> LineEncoder<'a> {
         write_integer(&mut output[8..12], self.count, ORDER).ok_or(WireError::InvalidHeader)?;
         output[12..HEADER].fill(0);
         let (header, payload) = output.split_at_mut(self.prefix);
-        for (entry, view) in header[HEADER..].chunks_exact_mut(LENGTH_BYTES).zip(self.series) {
-            let count = u32::try_from(view.coordinates().len()).map_err(|_| WireError::SizeOverflow)?;
+        for (entry, view) in header[HEADER..]
+            .chunks_exact_mut(LENGTH_BYTES)
+            .zip(self.series)
+        {
+            let count =
+                u32::try_from(view.coordinates().len()).map_err(|_| WireError::SizeOverflow)?;
             write_integer(entry, count, ORDER).ok_or(WireError::InvalidHeader)?;
         }
-        encode_scalars(payload, self.series.iter().flat_map(|view| {
-            view.coordinates().iter().chain(view.samples()).copied()
-        }))
+        encode_scalars(
+            payload,
+            self.series
+                .iter()
+                .flat_map(|view| view.coordinates().iter().chain(view.samples()).copied()),
+        )
     }
 }
 
@@ -105,9 +129,17 @@ impl<'a> LinePacket<'a> {
         let prefix = prefix(count, budget)?;
         let table = bytes.get(HEADER..prefix).ok_or(WireError::InvalidHeader)?;
         let count = counts(table).try_fold(0_u64, add_pairs)?;
-        let (scalars, length) = checked_payload(count, u64::try_from(prefix).map_err(|_| WireError::SizeOverflow)?, budget)?;
+        let (scalars, length) = checked_payload(
+            count,
+            u64::try_from(prefix).map_err(|_| WireError::SizeOverflow)?,
+            budget,
+        )?;
         exact_length(length, bytes.len())?;
-        Ok(Self { table, payload: &bytes[prefix..], scalars })
+        Ok(Self {
+            table,
+            payload: &bytes[prefix..],
+            scalars,
+        })
     }
 
     /// Number of source series, including empty ones.
@@ -126,10 +158,16 @@ impl<'a> LinePacket<'a> {
     ///
     /// # Errors
     /// Rejects inconsistent storage before writing.
-    pub fn decode_into<'b>(self, storage: &'b mut [f64]) -> Result<DecodedLines<'a, 'b>, WireError> {
+    pub fn decode_into<'b>(
+        self,
+        storage: &'b mut [f64],
+    ) -> Result<DecodedLines<'a, 'b>, WireError> {
         exact_length(self.scalars, storage.len())?;
         decode_scalars(self.payload, storage)?;
-        Ok(DecodedLines { table: self.table, values: storage })
+        Ok(DecodedLines {
+            table: self.table,
+            values: storage,
+        })
     }
 }
 
