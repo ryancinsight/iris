@@ -89,8 +89,7 @@ fn depth_ties_and_large_pixel_radii_are_range_safe() {
 #[test]
 fn angle_constructor_matches_exact_zero_angle_basis() {
     let a = ScatterCamera::from_angles(0.0, 0.0, [50.0; 2], 80.0).expect("angles");
-    let b = ScatterCamera::from_sin_cos([0.0, 1.0], [0.0, 1.0], [50.0; 2], 80.0)
-        .expect("basis");
+    let b = ScatterCamera::from_sin_cos([0.0, 1.0], [0.0, 1.0], [50.0; 2], 80.0).expect("basis");
     assert_eq!(
         a.project(domain(), 0, [1.0; 3]),
         b.project(domain(), 0, [1.0; 3])
