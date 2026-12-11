@@ -1,6 +1,6 @@
 use iris::{
     color::{ColorMap, Normalized},
-    plot::PlotRange,
+    plot::{PlotAxis, PlotRange},
     view::SeriesView,
 };
 use serde::{Serialize, Serializer, ser::SerializeSeq};
@@ -27,6 +27,8 @@ enum Payload<'a> {
         labels: [&'a str; 2],
         x: &'a [f64],
         y: &'a [f64],
+        x_edges: Edges<'a>,
+        y_edges: Edges<'a>,
         values: &'a [f64],
         scale: Scale<'a>,
     },
@@ -63,8 +65,10 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
                 scale,
             } => Payload::Heatmap {
                 labels,
-                x,
-                y,
+                x: x.centers(),
+                y: y.centers(),
+                x_edges: Edges(x),
+                y_edges: Edges(y),
                 values: field.as_slice(),
                 scale: Scale::new(scale, field.as_slice()),
             },
@@ -90,6 +94,18 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
 
 fn extent(values: impl IntoIterator<Item = f64>) -> PlotRange {
     PlotRange::from_values(values).unwrap_or_else(PlotRange::unit)
+}
+
+struct Edges<'a>(PlotAxis<'a>);
+
+impl Serialize for Edges<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut sequence = serializer.serialize_seq(Some(self.0.centers().len() + 1))?;
+        for edge in self.0.edges() {
+            sequence.serialize_element(&edge)?;
+        }
+        sequence.end()
+    }
 }
 
 struct Series<'a>(&'a [SeriesView<'a, f64, f64>]);
