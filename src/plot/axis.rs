@@ -78,7 +78,11 @@ impl<'a> PlotAxis<'a> {
     /// Stream all boundaries without allocating.
     pub fn edges(self) -> impl Iterator<Item = f64> + 'a {
         core::iter::once(self.bounds[0])
-            .chain(self.centers.windows(2).map(|pair| pair[0].midpoint(pair[1])))
+            .chain(
+                self.centers
+                    .windows(2)
+                    .map(|pair| pair[0].midpoint(pair[1])),
+            )
             .chain(core::iter::once(self.bounds[1]))
     }
 
