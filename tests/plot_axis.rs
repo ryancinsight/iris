@@ -46,7 +46,10 @@ fn singleton_and_overflowing_axes_are_finite() {
 fn subnormal_edges_and_collapsed_midpoints_are_not_silently_corrupted() {
     let centers = [f64::from_bits(2), f64::from_bits(6)];
     let axis = PlotAxis::new(&centers).expect("representable subnormal axis");
-    assert_eq!(axis.edges().map(f64::to_bits).collect::<Vec<_>>(), [0, 4, 8]);
+    assert_eq!(
+        axis.edges().map(f64::to_bits).collect::<Vec<_>>(),
+        [0, 4, 8]
+    );
     let collapsed = [f64::from_bits(1), f64::from_bits(2), f64::from_bits(3)];
     assert!(PlotAxis::new(&collapsed).is_none());
     assert!(PlotAxis::new(&[]).is_none());
