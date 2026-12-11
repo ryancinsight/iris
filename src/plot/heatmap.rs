@@ -114,10 +114,7 @@ impl<'a> Heatmap<'a> {
         let w = usize::try_from(width).ok()?;
         let h = usize::try_from(height).ok()?;
         let row_bytes = w.checked_mul(4)?;
-        if w == 0
-            || h == 0
-            || row_bytes.checked_mul(h)? != output.len()
-            || column_scratch.len() < w
+        if w == 0 || h == 0 || row_bytes.checked_mul(h)? != output.len() || column_scratch.len() < w
         {
             return None;
         }

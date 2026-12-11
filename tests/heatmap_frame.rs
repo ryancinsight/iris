@@ -76,7 +76,9 @@ fn zoom_and_pan_preserve_source_selection_and_fixed_color_range() {
     assert_eq!(columns, [Some(1), Some(2)]);
     assert_eq!(
         frame,
-        [255, 255, 255, 255, 0, 0, 0, 0, 64, 64, 64, 255, 128, 128, 128, 255]
+        [
+            255, 255, 255, 255, 0, 0, 0, 0, 64, 64, 64, 255, 128, 128, 128, 255
+        ]
     );
     let view = PlotViewport::new([-0.5, 0.0], 1.0).expect("pan");
     assert!(

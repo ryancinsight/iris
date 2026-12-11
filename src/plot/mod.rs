@@ -1,11 +1,13 @@
 //! Plot geometry and finite scalar domains shared by native and browser adapters.
 
 mod axis;
+mod camera;
 mod heatmap;
 mod scatter;
 mod ticks;
 mod viewport;
 pub use axis::PlotAxis;
+pub use camera::{ProjectedMarker, ScatterCamera, frontmost_marker};
 pub use heatmap::{Heatmap, HeatmapSample};
 pub use scatter::ScatterDomain;
 pub use ticks::{PlotDimension, PlotTick, plot_ticks};
