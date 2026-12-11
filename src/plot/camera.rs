@@ -55,7 +55,7 @@ impl ProjectedMarker {
             .then_with(|| self.index.cmp(&other.index))
     }
 
-    fn contains(self, cursor: [f64; 2], radius: f64) -> bool {
+    pub(super) fn contains(self, cursor: [f64; 2], radius: f64) -> bool {
         let dx = (cursor[0] - self.pixels[0]).abs();
         let dy = (cursor[1] - self.pixels[1]).abs();
         if dx > radius || dy > radius {
