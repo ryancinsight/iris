@@ -1,4 +1,7 @@
-//! Finite plotting domains shared by native and browser adapters.
+//! Plot geometry and finite scalar domains shared by native and browser adapters.
+
+mod axis;
+pub use axis::PlotAxis;
 
 /// Closed, finite scalar range in the caller's display units.
 ///
