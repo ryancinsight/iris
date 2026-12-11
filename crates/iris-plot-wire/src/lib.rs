@@ -9,6 +9,12 @@
 
 use consus_core::{ByteOrder, ParseBudget, decode_each, read_integer, write_integer};
 use core::fmt;
+
+mod lines;
+mod scatter;
+
+pub use lines::{DecodedLines, LineEncoder, LinePacket};
+pub use scatter::{ScatterEncoder, ScatterPacket, ScatterStyle};
 use iris::{
     plot::{ColorScale, PlotDataError, PlotKind, PlotView},
     view::ScalarFieldView,
@@ -19,12 +25,18 @@ const HEADER: usize = 16;
 const ORDER: ByteOrder = ByteOrder::LittleEndian;
 const SCALAR_BYTES: usize = 8;
 
-/// Failure at the heatmap numeric transport boundary.
+/// Failure at the scientific plot numeric transport boundary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WireError {
     /// The source model is not a heatmap.
     NotHeatmap,
-    /// Magic, version, or nonzero extents are invalid.
+    /// The source model is not a line plot.
+    NotLines,
+    /// The source model is not a scatter plot.
+    NotScatter,
+    /// Scalar-color metadata does not match the numeric packet.
+    StyleMismatch,
+    /// Magic, version, or shape fields are invalid.
     InvalidHeader,
     /// The declared shape or byte length cannot be represented.
     SizeOverflow,
@@ -45,9 +57,12 @@ impl fmt::Display for WireError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotHeatmap => formatter.write_str("expected heatmap"),
-            Self::InvalidHeader => formatter.write_str("invalid heatmap wire header"),
-            Self::SizeOverflow => formatter.write_str("heatmap wire size overflow"),
-            Self::BudgetExceeded => formatter.write_str("heatmap wire exceeds parse budget"),
+            Self::NotLines => formatter.write_str("expected line plot"),
+            Self::NotScatter => formatter.write_str("expected scatter plot"),
+            Self::StyleMismatch => formatter.write_str("scatter color metadata differs from packet"),
+            Self::InvalidHeader => formatter.write_str("invalid plot wire header"),
+            Self::SizeOverflow => formatter.write_str("plot wire size overflow"),
+            Self::BudgetExceeded => formatter.write_str("plot wire exceeds parse budget"),
             Self::LengthMismatch { expected, actual } => {
                 write!(formatter, "expected length {expected}, received {actual}")
             }
@@ -76,16 +91,7 @@ impl Layout {
         let w = u64::from(width);
         let h = u64::from(height);
         let count = w * h + w + h;
-        let bytes = count
-            .checked_mul(8)
-            .and_then(|size| size.checked_add(16))
-            .ok_or(WireError::SizeOverflow)?;
-        let scalars = budget
-            .checked_elements(count, SCALAR_BYTES, "heatmap scalars")
-            .map_err(|_| WireError::BudgetExceeded)?;
-        let bytes = budget
-            .checked_bytes(bytes, "heatmap packet")
-            .map_err(|_| WireError::BudgetExceeded)?;
+        let (scalars, bytes) = checked_payload(count, 16, budget)?;
         Ok(Self {
             width,
             height,
@@ -102,6 +108,49 @@ impl Layout {
             usize::try_from(self.width).expect("admitted width"),
         ]
     }
+}
+
+fn checked_payload(
+    count: u64,
+    prefix: u64,
+    budget: ParseBudget,
+) -> Result<(usize, usize), WireError> {
+    let bytes = count
+        .checked_mul(8)
+        .and_then(|size| size.checked_add(prefix))
+        .ok_or(WireError::SizeOverflow)?;
+    let scalars = budget
+        .checked_elements(count, SCALAR_BYTES, "plot scalars")
+        .map_err(|_| WireError::BudgetExceeded)?;
+    let bytes = budget
+        .checked_bytes(bytes, "plot packet")
+        .map_err(|_| WireError::BudgetExceeded)?;
+    Ok((scalars, bytes))
+}
+
+fn encode_scalars(
+    target: &mut [u8],
+    values: impl IntoIterator<Item = f64>,
+) -> Result<(), WireError> {
+    for (bytes, value) in target.chunks_exact_mut(SCALAR_BYTES).zip(values) {
+        write_integer(bytes, value, ORDER).ok_or(WireError::InvalidHeader)?;
+    }
+    Ok(())
+}
+
+fn decode_scalars(payload: &[u8], storage: &mut [f64]) -> Result<(), WireError> {
+    let expected = storage
+        .len()
+        .checked_mul(SCALAR_BYTES)
+        .ok_or(WireError::SizeOverflow)?;
+    exact_length(expected, payload.len())?;
+    let mut slots = storage.iter_mut();
+    decode_each::<f64>(payload, ORDER, |value| {
+        if let Some(slot) = slots.next() {
+            *slot = value;
+        }
+    })
+    .ok_or(WireError::InvalidHeader)
 }
 
 fn exact_length(expected: usize, actual: usize) -> Result<(), WireError> {
@@ -166,10 +215,7 @@ impl<'a> HeatmapEncoder<'a> {
         write_integer(&mut output[12..HEADER], self.layout.height, ORDER)
             .ok_or(WireError::InvalidHeader)?;
         let values = self.x.iter().chain(self.y).chain(self.values).copied();
-        for (target, value) in output[HEADER..].chunks_exact_mut(SCALAR_BYTES).zip(values) {
-            write_integer(target, value, ORDER).ok_or(WireError::InvalidHeader)?;
-        }
-        Ok(())
+        encode_scalars(&mut output[HEADER..], values)
     }
 }
 
@@ -232,13 +278,7 @@ impl<'a> HeatmapPacket<'a> {
         scale: ColorScale<'b>,
     ) -> Result<PlotView<'b>, WireError> {
         exact_length(self.scalar_count(), storage.len())?;
-        let mut slots = storage.iter_mut();
-        decode_each::<f64>(self.payload, ORDER, |value| {
-            if let Some(slot) = slots.next() {
-                *slot = value;
-            }
-        })
-        .ok_or(WireError::InvalidHeader)?;
+        decode_scalars(self.payload, storage)?;
         let [height, width] = self.shape();
         let (x, remainder) = storage.split_at(width);
         let (y, values) = remainder.split_at(height);
