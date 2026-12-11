@@ -125,7 +125,10 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
     });
     let _assert = tracing::info_span!("assert").entered();
     assert_eq!(first["points"], json!(points));
-    assert_eq!(first["bounds"], json!([[0.0, 5.0], [-0.75, 0.5], [-1.0, 0.0]]));
+    assert_eq!(
+        first["bounds"],
+        json!([[0.0, 5.0], [-0.75, 0.5], [-1.0, 0.0]])
+    );
     assert_eq!(first["relative_spans"], json!([1.0, 0.25, 0.2]));
     assert_eq!(first["markers"]["scale"]["bounds"], json!([-1.0, 4.0]));
     assert_eq!(first["markers"]["values"], json!([4.0, -1.0]));
