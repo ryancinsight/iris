@@ -1,11 +1,9 @@
 use iris::{
     color::{ColorMap, Normalized},
-    plot::{PlotAxis, PlotRange, ScatterDomain},
+    plot::{ColorScale, MarkerStyle, PlotAxis, PlotKind, PlotRange, PlotView, ScatterDomain},
     view::SeriesView,
 };
 use serde::{Serialize, Serializer, ser::SerializeSeq};
-
-use super::{ColorScale, MarkerStyle, Plot, PlotKind};
 
 #[derive(Serialize)]
 pub(crate) struct PlotPayload<'a> {
@@ -41,9 +39,9 @@ enum Payload<'a> {
     },
 }
 
-impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
-    fn from(plot: &Plot<'a>) -> Self {
-        let data = match plot.kind {
+impl<'a> From<&PlotView<'a>> for PlotPayload<'a> {
+    fn from(plot: &PlotView<'a>) -> Self {
+        let data = match plot.kind() {
             PlotKind::Lines { labels, series } => Payload::Lines {
                 labels,
                 series: Series(series),
@@ -94,7 +92,7 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
             }
         };
         Self {
-            title: plot.title,
+            title: plot.title(),
             data,
         }
     }

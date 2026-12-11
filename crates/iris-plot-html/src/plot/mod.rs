@@ -1,70 +1,19 @@
 use crate::PlotError;
 use iris::{
-    color::{NamedColorMap, Rgba},
-    plot::PlotAxis,
+    plot::PlotView,
     view::{ScalarFieldView, SeriesView},
 };
+
+pub use iris::plot::{ColorScale, MarkerStyle};
 
 mod encoding;
 pub(crate) use encoding::PlotPayload;
 
-/// An Iris color law and the physical quantity shown by its legend.
-#[derive(Debug, Clone, Copy)]
-pub struct ColorScale<'a> {
-    /// Physical quantity and units.
-    pub label: &'a str,
-    /// Normalized Iris color law.
-    pub map: NamedColorMap,
-}
-
-/// Solid or value-scaled coloring for a spatial point cloud.
-#[derive(Debug, Clone, Copy)]
-pub enum MarkerStyle<'a> {
-    /// Draw one color at every point.
-    Solid {
-        /// Normalized display color.
-        color: Rgba,
-        /// Marker radius in display pixels.
-        radius: u8,
-    },
-    /// Compute the marker color from a scalar at each point.
-    Scaled {
-        /// One value per point.
-        values: &'a [f64],
-        /// Color law and caption.
-        scale: ColorScale<'a>,
-        /// Marker radius in display pixels.
-        radius: u8,
-    },
-}
-
-/// A plot borrowing its labels and data. Browser coordinates use binary64
-/// values, so the encoder accepts the same floating-point representation.
+/// Compatibility facade for the existing HTML plot constructors.
+///
+/// All data validation and borrowed storage belong to Iris's [`PlotView`].
 #[derive(Debug)]
-pub struct Plot<'a> {
-    title: &'a str,
-    kind: PlotKind<'a>,
-}
-
-#[derive(Debug)]
-enum PlotKind<'a> {
-    Lines {
-        labels: [&'a str; 2],
-        series: &'a [SeriesView<'a, f64, f64>],
-    },
-    Heatmap {
-        labels: [&'a str; 2],
-        x: PlotAxis<'a>,
-        y: PlotAxis<'a>,
-        field: ScalarFieldView<'a, f64, 2>,
-        scale: ColorScale<'a>,
-    },
-    Scatter {
-        labels: [&'a str; 3],
-        points: &'a [[f64; 3]],
-        style: MarkerStyle<'a>,
-    },
-}
+pub struct Plot<'a>(PlotView<'a>);
 
 impl<'a> Plot<'a> {
     /// Borrow paired line series with horizontal and vertical axis labels.
@@ -74,16 +23,12 @@ impl<'a> Plot<'a> {
         labels: [&'a str; 2],
         series: &'a [SeriesView<'a, f64, f64>],
     ) -> Self {
-        Self {
-            title,
-            kind: PlotKind::Lines { labels, series },
-        }
+        Self(PlotView::lines(title, labels, series))
     }
 
     /// Borrow a row-major field with shape [vertical samples, horizontal samples].
     ///
     /// # Errors
-    ///
     /// Returns an error for malformed axes or a field with different extents.
     pub fn heatmap(
         title: &'a str,
@@ -93,28 +38,14 @@ impl<'a> Plot<'a> {
         field: ScalarFieldView<'a, f64, 2>,
         scale: ColorScale<'a>,
     ) -> Result<Self, PlotError> {
-        if field.extents() != &[y.len(), x.len()] {
-            return Err(PlotError::ShapeMismatch);
-        }
-        let x = PlotAxis::new(x).ok_or(PlotError::InvalidAxis)?;
-        let y = PlotAxis::new(y).ok_or(PlotError::InvalidAxis)?;
-
-        Ok(Self {
-            title,
-            kind: PlotKind::Heatmap {
-                labels,
-                x,
-                y,
-                field,
-                scale,
-            },
-        })
+        PlotView::heatmap(title, labels, x, y, field, scale)
+            .map(Self)
+            .map_err(PlotError::from)
     }
 
     /// Borrow three-dimensional points with optional scalar coloring.
     ///
     /// # Errors
-    ///
     /// Returns an error for a zero marker radius or mismatched scalar data.
     pub fn scatter(
         title: &'a str,
@@ -122,23 +53,20 @@ impl<'a> Plot<'a> {
         points: &'a [[f64; 3]],
         style: MarkerStyle<'a>,
     ) -> Result<Self, PlotError> {
-        let valid = match style {
-            MarkerStyle::Solid { radius, .. } => radius > 0,
-            MarkerStyle::Scaled { radius, values, .. } => {
-                radius > 0 && values.len() == points.len()
-            }
-        };
-        if !valid {
-            return Err(PlotError::InvalidMarkers);
-        }
+        PlotView::scatter(title, labels, points, style)
+            .map(Self)
+            .map_err(PlotError::from)
+    }
 
-        Ok(Self {
-            title,
-            kind: PlotKind::Scatter {
-                labels,
-                points,
-                style,
-            },
-        })
+    /// Borrow the common plot model for another renderer.
+    #[must_use]
+    pub const fn view(&self) -> &PlotView<'a> {
+        &self.0
+    }
+}
+
+impl<'a> From<PlotView<'a>> for Plot<'a> {
+    fn from(view: PlotView<'a>) -> Self {
+        Self(view)
     }
 }
