@@ -3,6 +3,7 @@
 mod axis;
 mod camera;
 mod heatmap;
+mod lines;
 mod model;
 mod scatter;
 mod ticks;
@@ -10,6 +11,7 @@ mod viewport;
 pub use axis::PlotAxis;
 pub use camera::{ProjectedMarker, ScatterCamera, frontmost_marker};
 pub use heatmap::{Heatmap, HeatmapSample};
+pub use lines::{LineDomain, LineHit, LineSegment};
 pub use model::{ColorScale, MarkerStyle, PlotDataError, PlotKind, PlotView};
 pub use scatter::ScatterDomain;
 pub use ticks::{PlotDimension, PlotTick, plot_ticks};
