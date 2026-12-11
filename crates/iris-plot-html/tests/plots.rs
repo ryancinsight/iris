@@ -44,6 +44,8 @@ fn lines_retain_samples_labels_and_track_missing_values() {
             "kind": "lines",
             "title": name,
             "labels": ["Time (s)", "Pressure (Pa)"],
+            "x_bounds": [0.5, 2.0],
+            "y_bounds": [-3.0, 2.0],
             "series": [{"name": name, "x": [0.5, 1.0, 2.0], "y": [2.0, null, -3.0]}]
         })
     );
@@ -81,6 +83,7 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
     assert_eq!(parsed["y"], json!(y));
     assert_eq!(parsed["values"], json!(values));
     assert_eq!(parsed["scale"]["label"], json!("Pressure (Pa)"));
+    assert_eq!(parsed["scale"]["bounds"], json!([1.0, 16.0]));
     for channel in [0, 137, 255] {
         let expected = scale.map.sample(Normalized::from_u8(channel)).to_rgba8();
         assert_eq!(
@@ -120,6 +123,8 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
     });
     let _assert = tracing::info_span!("assert").entered();
     assert_eq!(first["points"], json!(points));
+    assert_eq!(first["bounds"], json!([[0.0, 5.0], [-0.75, 0.5], [-1.0, 0.0]]));
+    assert_eq!(first["markers"]["scale"]["bounds"], json!([-1.0, 4.0]));
     assert_eq!(first["markers"]["values"], json!([4.0, -1.0]));
     assert_eq!(second["title"], json!("plain"));
     assert_eq!(
