@@ -1,8 +1,10 @@
 //! Plot geometry and finite scalar domains shared by native and browser adapters.
 
 mod axis;
+mod ticks;
 mod viewport;
 pub use axis::PlotAxis;
+pub use ticks::{PlotDimension, PlotTick, plot_ticks};
 pub use viewport::PlotViewport;
 
 /// Closed, finite scalar range in the caller's display units.
@@ -126,5 +128,39 @@ impl PlotRange {
             }
         };
         Some(value.clamp(self.min, self.max))
+    }
+
+    /// Map a finite affine coordinate into display units, allowing extrapolation.
+    ///
+    /// Inside the unit interval this is the same as the bounded interpolation.
+    /// Outside it, use the nearest endpoint as the origin. If the span or the
+    /// scaled displacement overflows, halve operands before evaluating the
+    /// final sum. Returns `None` for a nonfinite coordinate or result.
+    #[must_use]
+    pub fn coordinate_at(self, fraction: f64) -> Option<f64> {
+        if !fraction.is_finite() {
+            return None;
+        }
+        if (0.0..=1.0).contains(&fraction) {
+            return self.value_at(fraction);
+        }
+        let (anchor, factor, direction) = if fraction < 0.0 {
+            (self.min, -fraction, -1.0)
+        } else {
+            (self.max, fraction - 1.0, 1.0)
+        };
+        let span = self.max - self.min;
+        let distance = span * factor;
+        let value = if distance.is_finite() {
+            anchor + direction * distance
+        } else {
+            let half_span = if span.is_finite() {
+                span * 0.5
+            } else {
+                self.max * 0.5 - self.min * 0.5
+            };
+            (anchor * 0.5 + direction * (factor * half_span)) * 2.0
+        };
+        value.is_finite().then_some(value)
     }
 }
