@@ -175,13 +175,14 @@ fn core_plot_view_and_compatibility_facade_render_identical_documents() {
         label: "Pressure (Pa)",
         map: NamedColorMap::Viridis,
     };
-    let core =
-        PlotView::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("core view");
-    let legacy =
-        Plot::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("facade");
+    let core = PlotView::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("core view");
+    let legacy = Plot::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("facade");
     let mut backend = HtmlPlotBackend::default();
     let expected = backend.render(&core).expect("shared rendering").to_vec();
     assert_eq!(backend.render(&legacy).expect("facade rendering"), expected);
     let converted = Plot::from(core);
-    assert_eq!(backend.render(&converted).expect("converted view"), expected);
+    assert_eq!(
+        backend.render(&converted).expect("converted view"),
+        expected
+    );
 }
