@@ -1,7 +1,7 @@
 //! Scientific heatmap sampling into borrowed, renderer-neutral RGBA8 storage.
 
 use crate::{
-    color::{ColorMap, Normalized},
+    color::ColorMap,
     view::ScalarFieldView,
 };
 
@@ -159,16 +159,8 @@ fn cell(axis: PlotAxis<'_>, range: PlotRange, fraction: f64) -> Option<usize> {
     axis.locate(range.value_at(fraction)?)
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the public Iris normalized color contract intentionally rounds binary64 to binary32"
-)]
 fn color<M: ColorMap>(map: M, range: PlotRange, value: f64) -> [u8; 4] {
-    let Some(fraction) = range.normalize(value) else {
-        return [0; 4];
-    };
-    map.sample(Normalized::from_unit_interval(fraction as f32))
-        .to_rgba8()
+    range.color(map, value).map_or([0; 4], crate::color::Rgba::to_rgba8)
 }
 
 fn paint_row<M: ColorMap>(

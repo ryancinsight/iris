@@ -6,6 +6,7 @@ mod heatmap;
 mod lines;
 mod model;
 mod scatter;
+mod scatter_scene;
 mod ticks;
 mod viewport;
 pub use axis::PlotAxis;
@@ -14,6 +15,7 @@ pub use heatmap::{Heatmap, HeatmapSample};
 pub use lines::{LineDomain, LineHit, LineSegment};
 pub use model::{ColorScale, MarkerStyle, PlotDataError, PlotKind, PlotView};
 pub use scatter::ScatterDomain;
+pub use scatter_scene::{ColoredMarker, ScatterScene};
 pub use ticks::{PlotDimension, PlotTick, plot_ticks};
 pub use viewport::PlotViewport;
 
@@ -108,6 +110,21 @@ impl PlotRange {
             (value * 0.5 - self.min * 0.5) / (self.max * 0.5 - self.min * 0.5)
         };
         Some(fraction.clamp(0.0, 1.0))
+    }
+
+    /// Sample a scientific color map after finite-range normalization.
+    ///
+    /// Missing nonfinite values return `None`. This is the shared binary64
+    /// display-coordinate to binary32 normalized color boundary for heatmap
+    /// and scatter renderers.
+    #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the public Iris normalized color contract uses binary32"
+    )]
+    pub fn color<M: crate::color::ColorMap>(self, map: M, value: f64) -> Option<crate::color::Rgba> {
+        let fraction = self.normalize(value)?;
+        Some(map.sample(crate::color::Normalized::from_unit_interval(fraction as f32)))
     }
 
     /// Interpolate a unit coordinate back into display units.
