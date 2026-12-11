@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3
+
+### Added
+
+- Renderer-independent borrowed scientific plot views for line series, heatmaps
+  and scatter data, with one validation owner and no numeric storage copies.
+- The HTML adapter accepts the shared view directly and preserves its existing
+  constructors and typed errors through a forwarding facade. This prepares
+  the same model for native/WASM consumers and binary dataset encoding.
+
 ## 0.2.2
 
 ### Added

@@ -1,3 +1,4 @@
+use iris::plot::PlotDataError;
 use std::{error::Error, fmt};
 
 /// An invalid plot input or an error while encoding the HTML document.
@@ -36,5 +37,15 @@ impl Error for PlotError {
 impl From<serde_json::Error> for PlotError {
     fn from(error: serde_json::Error) -> Self {
         Self::Serialization(error)
+    }
+}
+
+impl From<PlotDataError> for PlotError {
+    fn from(error: PlotDataError) -> Self {
+        match error {
+            PlotDataError::ShapeMismatch => Self::ShapeMismatch,
+            PlotDataError::InvalidAxis => Self::InvalidAxis,
+            PlotDataError::InvalidMarkers => Self::InvalidMarkers,
+        }
     }
 }

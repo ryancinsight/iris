@@ -163,3 +163,26 @@ fn corrected_viridis_browser_pixels_match_reference() {
         assert_eq!(parsed["scale"]["colors"][index], json!(expected));
     }
 }
+
+#[test]
+fn core_plot_view_and_compatibility_facade_render_identical_documents() {
+    use iris::plot::PlotView;
+
+    let x = [0.0, 1.0];
+    let values = [0.0, 0.5, f64::NAN, 1.0];
+    let field = ScalarFieldView::new(&values, [2, 2]).expect("field");
+    let scale = ColorScale {
+        label: "Pressure (Pa)",
+        map: NamedColorMap::Viridis,
+    };
+    let core = PlotView::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("core view");
+    let legacy = Plot::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("facade");
+    let mut backend = HtmlPlotBackend::default();
+    let expected = backend.render(&core).expect("shared rendering").to_vec();
+    assert_eq!(backend.render(&legacy).expect("facade rendering"), expected);
+    let converted = Plot::from(core);
+    assert_eq!(
+        backend.render(&converted).expect("converted view"),
+        expected
+    );
+}
