@@ -1,9 +1,11 @@
 //! Plot geometry and finite scalar domains shared by native and browser adapters.
 
 mod axis;
+mod scatter;
 mod ticks;
 mod viewport;
 pub use axis::PlotAxis;
+pub use scatter::ScatterDomain;
 pub use ticks::{PlotDimension, PlotTick, plot_ticks};
 pub use viewport::PlotViewport;
 

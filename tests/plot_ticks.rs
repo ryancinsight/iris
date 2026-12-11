@@ -16,10 +16,7 @@ fn ticks_invert_the_view_and_retain_out_of_domain_labels() {
     ] {
         let ticks = plot_ticks(range, view, dimension, 5).expect("ticks");
         assert_eq!(ticks.len(), 5);
-        for ((tick, position), value) in ticks
-            .zip([0.0_f64, 0.25, 0.5, 0.75, 1.0])
-            .zip(expected)
-        {
+        for ((tick, position), value) in ticks.zip([0.0_f64, 0.25, 0.5, 0.75, 1.0]).zip(expected) {
             assert_eq!(tick.position.to_bits(), position.to_bits());
             equal(tick.value, value);
         }
