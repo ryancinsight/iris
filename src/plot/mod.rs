@@ -122,9 +122,15 @@ impl PlotRange {
         clippy::cast_possible_truncation,
         reason = "the public Iris normalized color contract uses binary32"
     )]
-    pub fn color<M: crate::color::ColorMap>(self, map: M, value: f64) -> Option<crate::color::Rgba> {
+    pub fn color<M: crate::color::ColorMap>(
+        self,
+        map: M,
+        value: f64,
+    ) -> Option<crate::color::Rgba> {
         let fraction = self.normalize(value)?;
-        Some(map.sample(crate::color::Normalized::from_unit_interval(fraction as f32)))
+        Some(map.sample(crate::color::Normalized::from_unit_interval(
+            fraction as f32,
+        )))
     }
 
     /// Interpolate a unit coordinate back into display units.

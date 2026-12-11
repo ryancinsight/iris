@@ -1,9 +1,6 @@
 //! Scientific heatmap sampling into borrowed, renderer-neutral RGBA8 storage.
 
-use crate::{
-    color::ColorMap,
-    view::ScalarFieldView,
-};
+use crate::{color::ColorMap, view::ScalarFieldView};
 
 use super::{PlotAxis, PlotRange, PlotViewport};
 
@@ -160,7 +157,9 @@ fn cell(axis: PlotAxis<'_>, range: PlotRange, fraction: f64) -> Option<usize> {
 }
 
 fn color<M: ColorMap>(map: M, range: PlotRange, value: f64) -> [u8; 4] {
-    range.color(map, value).map_or([0; 4], crate::color::Rgba::to_rgba8)
+    range
+        .color(map, value)
+        .map_or([0; 4], crate::color::Rgba::to_rgba8)
 }
 
 fn paint_row<M: ColorMap>(

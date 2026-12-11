@@ -43,15 +43,15 @@ fn missing_frontmost_color_cannot_hide_a_visible_source_point() {
     assert_eq!(scene.color_range(), Some(PlotRange::unit()));
     let mut drawn: Vec<_> = scene.markers(cam, [100; 2]).collect();
     assert_eq!(
-        drawn.iter().map(|marker| marker.projected.index()).collect::<Vec<_>>(),
+        drawn
+            .iter()
+            .map(|marker| marker.projected.index())
+            .collect::<Vec<_>>(),
         [0, 1, 2, 4, 6]
     );
     assert_eq!(drawn[3].rgba, [33, 145, 140, 255]);
     drawn.sort_unstable_by(|a, b| a.projected.painter_order(&b.projected));
-    assert_eq!(
-        scene.hit(cam, [100; 2], [50.0; 2]),
-        drawn.last().copied()
-    );
+    assert_eq!(scene.hit(cam, [100; 2], [50.0; 2]), drawn.last().copied());
     let hit = scene.hit(cam, [100; 2], [50.0; 2]).expect("front marker");
     assert_eq!(hit.projected.index(), 6);
     assert_eq!(hit.rgba, [94, 201, 98, 255]);
@@ -70,7 +70,11 @@ fn clip_uses_circle_intersection_and_retains_partial_edge_markers() {
     let edge = camera([-1.0, 10.0], 1.0);
     assert_eq!(scene.markers(edge, [20; 2]).count(), 1);
     assert_eq!(
-        scene.hit(edge, [20; 2], [0.0, 10.0]).expect("partial marker").projected.index(),
+        scene
+            .hit(edge, [20; 2], [0.0, 10.0])
+            .expect("partial marker")
+            .projected
+            .index(),
         0
     );
     assert!(scene.hit(edge, [20; 2], [-1.0, 10.0]).is_none());
@@ -92,7 +96,13 @@ fn fully_transparent_and_empty_scenes_are_not_selectable() {
     assert_eq!(scene.markers(cam, [20; 2]).count(), 0);
     assert!(scene.hit(cam, [20; 2], [10.0; 2]).is_none());
     let empty = PlotView::scatter("empty", ["X", "Y", "Z"], &[], style).expect("view");
-    assert_eq!(ScatterScene::new(empty).expect("scene").markers(cam, [20; 2]).count(), 0);
+    assert_eq!(
+        ScatterScene::new(empty)
+            .expect("scene")
+            .markers(cam, [20; 2])
+            .count(),
+        0
+    );
     assert!(ScatterScene::new(PlotView::lines("line", ["X", "Y"], &[])).is_none());
 }
 
@@ -101,7 +111,10 @@ fn shared_color_law_handles_constant_extreme_and_missing_values() {
     let constant = PlotRange::new(7.0, 7.0).expect("constant");
     let extreme = PlotRange::new(-f64::MAX, f64::MAX).expect("range");
     for (range, value) in [(constant, 7.0), (extreme, 0.0)] {
-        assert_eq!(range.color(Viridis, value).expect("color").to_rgba8(), [33, 145, 140, 255]);
+        assert_eq!(
+            range.color(Viridis, value).expect("color").to_rgba8(),
+            [33, 145, 140, 255]
+        );
         assert!(range.color(Viridis, f64::NAN).is_none());
         assert!(range.color(Viridis, f64::INFINITY).is_none());
     }
