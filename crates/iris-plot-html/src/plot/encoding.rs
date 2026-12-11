@@ -161,7 +161,7 @@ impl<'a> From<MarkerStyle<'a>> for Markers<'a> {
                 radius,
             } => Self::Scaled {
                 values,
-                scale: scale.into(),
+                scale: Scale::new(scale, values),
                 radius,
             },
         }
