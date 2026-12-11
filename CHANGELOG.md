@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.2
+
+### Added
+
+- Plot-specific orthographic scatter camera and deterministic frontmost
+  painted-marker selection using the actual marker radius.
+- Borrowed scientific heatmap frame generation with shared viewport sampling,
+  explicit color range, transparent missing values, and caller-owned RGBA8
+  and column scratch storage. Reuse repeated cell colors and output rows.
+
+### Verification
+
+- Independent camera, hit-test, irregular-axis, pan/zoom and palette pixel
+  fixtures; native and WASM build gates retained.
+- This release enables the Métis browser integration fixture. It does not
+  replace the standalone HTML interaction engine yet.
+
 ## 0.2.1
 
 ### Added
