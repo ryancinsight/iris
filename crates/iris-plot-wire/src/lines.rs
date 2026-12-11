@@ -186,6 +186,11 @@ impl DecodedLines<'_, '_> {
     ///
     /// Returns `None` when the number of names differs from the series count.
     /// No numeric data is copied; each yielded `SeriesView` borrows a pair.
+    ///
+    /// # Panics
+    /// A panic would indicate an internal violation of the admitted length-table
+    /// invariant. No successfully admitted packet and matching names can panic.
+    #[must_use]
     pub fn series<'a>(
         &'a self,
         names: &'a [&'a str],
