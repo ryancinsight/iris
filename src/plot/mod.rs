@@ -96,8 +96,8 @@ impl PlotRange {
     /// Interpolate a unit coordinate back into display units.
     ///
     /// Returns `None` for nonfinite or out-of-range coordinates. Exact
-    /// endpoints are preserved. Opposite-sign endpoints use a convex blend
-    /// only when direct subtraction would overflow.
+    /// endpoints are preserved. An overflowing span is split at its finite
+    /// midpoint before interpolation.
     #[must_use]
     pub fn value_at(self, fraction: f64) -> Option<f64> {
         if !(0.0..=1.0).contains(&fraction) {
@@ -113,7 +113,12 @@ impl PlotRange {
         let value = if span.is_finite() {
             self.min + fraction * span
         } else {
-            self.min * (1.0 - fraction) + self.max * fraction
+            let mid = self.min.midpoint(self.max);
+            if fraction <= 0.5 {
+                self.min + (2.0 * fraction) * (mid - self.min)
+            } else {
+                mid + (2.0 * fraction - 1.0) * (self.max - mid)
+            }
         };
         Some(value.clamp(self.min, self.max))
     }
