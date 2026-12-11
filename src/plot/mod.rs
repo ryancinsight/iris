@@ -2,11 +2,13 @@
 
 mod axis;
 mod camera;
+mod heatmap;
 mod scatter;
 mod ticks;
 mod viewport;
 pub use axis::PlotAxis;
 pub use camera::{ProjectedMarker, ScatterCamera, frontmost_marker};
+pub use heatmap::{Heatmap, HeatmapSample};
 pub use scatter::ScatterDomain;
 pub use ticks::{PlotDimension, PlotTick, plot_ticks};
 pub use viewport::PlotViewport;
