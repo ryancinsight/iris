@@ -37,17 +37,6 @@
     let projected = [];
     let hover;
 
-    function extent(values) {
-        let min = Infinity;
-        let max = -Infinity;
-        for (const value of values) {
-            if (!finite(value)) continue;
-            if (value < min) min = value;
-            if (value > max) max = value;
-        }
-        return min <= max ? [min, max] : [0, 1];
-    }
-
     function expanded([min, max]) {
         const gap = Math.max(Math.abs(min) * Number.EPSILON, 0.5);
         return min === max ? [Math.max(-Number.MAX_VALUE, min - gap),
@@ -64,24 +53,15 @@
             ...boundaries, Math.min(Number.MAX_VALUE, centres.at(-1) + (centres.at(-1) - boundaries.at(-1)))];
     }
 
-    function* lineValues(key) {
-        for (const line of plot.series) yield* line[key];
-    }
-
-    function* coordinates(axis) {
-        for (const point of plot.points) yield point[axis];
-    }
-
     const xEdges = plot.kind === "heatmap" ? edges(plot.x) : [];
     const yEdges = plot.kind === "heatmap" ? edges(plot.y) : [];
-    const xBase = plot.kind === "heatmap" ? extent(xEdges) :
-        plot.kind === "lines" ? expanded(extent(lineValues("x"))) : [0, 1];
-    const yBase = plot.kind === "heatmap" ? extent(yEdges) :
-        plot.kind === "lines" ? expanded(extent(lineValues("y"))) : [0, 1];
-    const scatterBounds = plot.kind === "scatter" ?
-        [0, 1, 2].map(axis => extent(coordinates(axis))) : [];
+    const xBase = plot.kind === "heatmap" ? [xEdges[0], xEdges.at(-1)] :
+        plot.kind === "lines" ? plot.x_bounds : [0, 1];
+    const yBase = plot.kind === "heatmap" ? [yEdges[0], yEdges.at(-1)] :
+        plot.kind === "lines" ? plot.y_bounds : [0, 1];
+    const scatterBounds = plot.bounds ?? [];
     const scale = plot.scale ?? plot.markers?.scale;
-    const colorBounds = scale ? extent(plot.values ?? plot.markers.values) : [0, 1];
+    const colorBounds = scale?.bounds ?? [0, 1];
     const prompt = plot.kind === "scatter" ?
         "Drag to rotate. Scroll to zoom." : "Drag to pan. Scroll to zoom.";
 
