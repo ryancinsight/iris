@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/iris-plot-html"]
+members = ["crates/iris-plot-html", "crates/iris-plot-wire"]
 resolver = "3"
 
 [package]
