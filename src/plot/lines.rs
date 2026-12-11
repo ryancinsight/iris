@@ -83,16 +83,14 @@ impl LineDomain {
         series: &'a SeriesView<'_, f64, f64>,
         view: PlotViewport,
     ) -> impl Iterator<Item = LineSegment> + 'a {
-        let intersects = Self::intersects(view);
+        let count = if Self::intersects(view) { usize::MAX } else { 0 };
         series
             .coordinates()
             .windows(2)
             .zip(series.samples().windows(2))
             .enumerate()
+            .take(count)
             .filter_map(move |(index, (x, y))| {
-                if !intersects {
-                    return None;
-                }
                 let first = view.to_viewport(self.normalized([x[0], y[0]])?)?;
                 let last = view.to_viewport(self.normalized([x[1], y[1]])?)?;
                 let (start, end) = clip(first, last)?;

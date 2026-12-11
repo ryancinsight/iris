@@ -6,7 +6,10 @@ rust-version = "1.95"
 description = "Versioned binary scientific plot transport for Iris rendering consumers"
 repository = "https://github.com/ryancinsight/iris"
 license = "MIT OR Apache-2.0"
-publish = false
+publish = true
+readme = "README.md"
+keywords = ["visualization", "scientific", "binary", "wasm"]
+categories = ["encoding", "science", "no-std"]
 
 [dependencies]
 iris-viz = { path = "../..", version = "0.2.3", default-features = false }
