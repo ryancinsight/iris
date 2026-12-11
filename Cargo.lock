@@ -175,6 +175,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "iris-plot-html"
+version = "0.2.0"
+dependencies = [
+ "iris-viz",
+ "serde",
+ "serde_json",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "iris-viz"
 version = "0.2.0"
 dependencies = [
