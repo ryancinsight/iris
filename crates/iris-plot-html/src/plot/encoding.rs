@@ -1,5 +1,6 @@
 use iris::{
     color::{ColorMap, Normalized},
+    plot::PlotRange,
     view::SeriesView,
 };
 use serde::{Serialize, Serializer, ser::SerializeSeq};
@@ -19,6 +20,8 @@ enum Payload<'a> {
     Lines {
         labels: [&'a str; 2],
         series: Series<'a>,
+        x_bounds: [f64; 2],
+        y_bounds: [f64; 2],
     },
     Heatmap {
         labels: [&'a str; 2],
@@ -31,6 +34,7 @@ enum Payload<'a> {
         labels: [&'a str; 3],
         points: &'a [[f64; 3]],
         markers: Markers<'a>,
+        bounds: [[f64; 2]; 3],
     },
 }
 
@@ -40,6 +44,16 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
             PlotKind::Lines { labels, series } => Payload::Lines {
                 labels,
                 series: Series(series),
+                x_bounds: extent(
+                    series.iter().flat_map(|line| line.coordinates().iter().copied()),
+                )
+                    .expanded()
+                    .bounds(),
+                y_bounds: extent(
+                    series.iter().flat_map(|line| line.samples().iter().copied()),
+                )
+                    .expanded()
+                    .bounds(),
             },
             PlotKind::Heatmap {
                 labels,
@@ -52,7 +66,7 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
                 x,
                 y,
                 values: field.as_slice(),
-                scale: scale.into(),
+                scale: Scale::new(scale, field.as_slice()),
             },
             PlotKind::Scatter {
                 labels,
@@ -62,6 +76,9 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
                 labels,
                 points,
                 markers: style.into(),
+                bounds: core::array::from_fn(|axis| {
+                    extent(points.iter().map(|point| point[axis])).bounds()
+                }),
             },
         };
         Self {
@@ -69,6 +86,10 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
             data,
         }
     }
+}
+
+fn extent(values: impl IntoIterator<Item = f64>) -> PlotRange {
+    PlotRange::from_values(values).unwrap_or_else(PlotRange::unit)
 }
 
 struct Series<'a>(&'a [SeriesView<'a, f64, f64>]);
@@ -98,12 +119,14 @@ impl Serialize for Series<'_> {
 struct Scale<'a> {
     label: &'a str,
     colors: Vec<[u8; 4]>,
+    bounds: [f64; 2],
 }
 
-impl<'a> From<ColorScale<'a>> for Scale<'a> {
-    fn from(scale: ColorScale<'a>) -> Self {
+impl<'a> Scale<'a> {
+    fn new(scale: ColorScale<'a>, values: &[f64]) -> Self {
         Self {
             label: scale.label,
+            bounds: extent(values.iter().copied()).bounds(),
             colors: (u8::MIN..=u8::MAX)
                 .map(|channel| scale.map.sample(Normalized::from_u8(channel)).to_rgba8())
                 .collect(),
