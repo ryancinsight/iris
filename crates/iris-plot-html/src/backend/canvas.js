@@ -44,6 +44,7 @@
     const yBase = plot.kind === "heatmap" ? [yEdges[0], yEdges.at(-1)] :
         plot.kind === "lines" ? plot.y_bounds : [0, 1];
     const scatterBounds = plot.bounds ?? [];
+    const relativeSpans = plot.relative_spans ?? [];
     const scale = plot.scale ?? plot.markers?.scale;
     const colorBounds = scale?.bounds ?? [0, 1];
     const prompt = plot.kind === "scatter" ?
@@ -157,15 +158,11 @@
         const sp = Math.sin(view.pitch);
         const cp = Math.cos(view.pitch);
         const size = Math.min(area.width, area.height) * 0.73 * view.zoom;
-        // Compare half-spans to preserve physical aspect ratio across axes
-        // and cover the full finite binary64 coordinate range.
-        const spans = scatterBounds.map(([min, max]) => max / 2 - min / 2);
-        const maxSpan = Math.max(...spans);
         projected.length = 0;
         plot.points.forEach((point, index) => {
             if (!point.every(finite)) return;
             const [x, y, z] = point.map((value, axis) =>
-                maxSpan === 0 ? 0 : (ratio(value, scatterBounds[axis]) - 0.5) * (spans[axis] / maxSpan));
+                (ratio(value, scatterBounds[axis]) - 0.5) * relativeSpans[axis]);
             const u = x * cy - y * sy;
             const v = x * sy + y * cy;
             projected.push({
