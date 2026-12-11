@@ -4,14 +4,21 @@ use iris::plot::ScatterDomain;
 
 #[test]
 fn complete_points_determine_the_aspect_preserving_domain() {
-    let points = [[0.0, 0.0, 0.0], [8.0, 4.0, 2.0], [1000.0, f64::NAN, -1000.0]];
+    let points = [
+        [0.0, 0.0, 0.0],
+        [8.0, 4.0, 2.0],
+        [1000.0, f64::NAN, -1000.0],
+    ];
     let domain = ScatterDomain::from_points(&points).expect("complete points");
     assert_eq!(
         domain.relative_spans().map(f64::to_bits),
         [1.0_f64, 0.5, 0.25].map(f64::to_bits)
     );
     assert_eq!(
-        domain.position(points[1]).expect("finite").map(f64::to_bits),
+        domain
+            .position(points[1])
+            .expect("finite")
+            .map(f64::to_bits),
         [0.5_f64, 0.25, 0.125].map(f64::to_bits)
     );
     assert!(domain.position(points[2]).is_none());
@@ -35,7 +42,10 @@ fn tiny_and_overflowing_domains_keep_their_aspect_ratio() {
         [1.0_f64, 0.5, 0.0].map(f64::to_bits)
     );
     assert_eq!(
-        domain.position([m, m * 0.5, 0.0]).expect("finite").map(f64::to_bits),
+        domain
+            .position([m, m * 0.5, 0.0])
+            .expect("finite")
+            .map(f64::to_bits),
         [0.5_f64, 0.25, 0.0].map(f64::to_bits)
     );
 }
