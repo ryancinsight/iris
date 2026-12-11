@@ -194,10 +194,8 @@ impl<'a> HeatmapPacket<'a> {
         if &header[..8] != MAGIC {
             return Err(WireError::InvalidHeader);
         }
-        let width = read_integer::<u32>(&header[8..12], ORDER)
-            .ok_or(WireError::InvalidHeader)?;
-        let height = read_integer::<u32>(&header[12..], ORDER)
-            .ok_or(WireError::InvalidHeader)?;
+        let width = read_integer::<u32>(&header[8..12], ORDER).ok_or(WireError::InvalidHeader)?;
+        let height = read_integer::<u32>(&header[12..], ORDER).ok_or(WireError::InvalidHeader)?;
         let layout = Layout::new(width, height, budget)?;
         exact_length(layout.bytes, bytes.len())?;
         Ok(Self {

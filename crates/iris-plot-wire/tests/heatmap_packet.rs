@@ -27,18 +27,12 @@ const BUDGET: ParseBudget = ParseBudget::new(104, 11, 0);
 // Independent literal little-endian fixture. Header, x, y, and field
 // are specified separately in the source contract; no encoder calls here.
 const REFERENCE: [u8; 104] = [
-    0x49, 0x52, 0x49, 0x53, 0x2d, 0x48, 0x4d, 0x01,
-    0x03, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x40,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x40,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x40,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80,
-    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe0, 0x3f,
-    0xbc, 0x9a, 0x78, 0x56, 0x34, 0x12, 0xf8, 0x7f,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x7f,
+    0x49, 0x52, 0x49, 0x53, 0x2d, 0x48, 0x4d, 0x01, 0x03, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x40,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x3f,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80,
+    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe0, 0x3f,
+    0xbc, 0x9a, 0x78, 0x56, 0x34, 0x12, 0xf8, 0x7f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x7f,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0xff,
 ];
 
@@ -72,9 +66,22 @@ fn independently_encoded_packet_preserves_all_binary64_bits() {
     let PlotKind::Heatmap { x, y, field, .. } = view.kind() else {
         panic!("heatmap");
     };
-    assert_eq!(x.centers().iter().map(|v| v.to_bits()).collect::<Vec<_>>(), X.map(f64::to_bits));
-    assert_eq!(y.centers().iter().map(|v| v.to_bits()).collect::<Vec<_>>(), Y.map(f64::to_bits));
-    assert_eq!(field.as_slice().iter().map(|v| v.to_bits()).collect::<Vec<_>>(), BITS);
+    assert_eq!(
+        x.centers().iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+        X.map(f64::to_bits)
+    );
+    assert_eq!(
+        y.centers().iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+        Y.map(f64::to_bits)
+    );
+    assert_eq!(
+        field
+            .as_slice()
+            .iter()
+            .map(|v| v.to_bits())
+            .collect::<Vec<_>>(),
+        BITS
+    );
     let mut encoded = [0; 104];
     HeatmapEncoder::new(view, BUDGET)
         .expect("admission")
@@ -90,14 +97,22 @@ fn wrong_buffer_sizes_do_not_modify_caller_storage() {
     let mut too_short = [17; 103];
     assert_eq!(
         source.encode_into(&mut too_short),
-        Err(WireError::LengthMismatch { expected: 104, actual: 103 })
+        Err(WireError::LengthMismatch {
+            expected: 104,
+            actual: 103
+        })
     );
     assert_eq!(too_short, [17; 103]);
     let packet = HeatmapPacket::new(&REFERENCE, BUDGET).expect("packet");
     let mut storage = [17.0; 10];
     assert_eq!(
-        packet.decode_into(&mut storage, "slice", ["X", "Y"], SCALE).expect_err("short storage"),
-        WireError::LengthMismatch { expected: 11, actual: 10 }
+        packet
+            .decode_into(&mut storage, "slice", ["X", "Y"], SCALE)
+            .expect_err("short storage"),
+        WireError::LengthMismatch {
+            expected: 11,
+            actual: 10
+        }
     );
     assert_eq!(storage.map(f64::to_bits), [17.0_f64.to_bits(); 10]);
 }
@@ -111,7 +126,10 @@ fn admission_rejects_truncation_trailing_bytes_budget_and_invalid_dimensions() {
     trailing[..104].copy_from_slice(&REFERENCE);
     assert_eq!(
         HeatmapPacket::new(&trailing, ParseBudget::new(105, 11, 0)).expect_err("trailing"),
-        WireError::LengthMismatch { expected: 104, actual: 105 }
+        WireError::LengthMismatch {
+            expected: 104,
+            actual: 105
+        }
     );
     for budget in [ParseBudget::new(103, 11, 0), ParseBudget::new(104, 10, 0)] {
         assert_eq!(
@@ -121,14 +139,24 @@ fn admission_rejects_truncation_trailing_bytes_budget_and_invalid_dimensions() {
     }
     let mut header = REFERENCE;
     header[7] = 2;
-    assert_eq!(HeatmapPacket::new(&header, BUDGET).expect_err("version"), WireError::InvalidHeader);
+    assert_eq!(
+        HeatmapPacket::new(&header, BUDGET).expect_err("version"),
+        WireError::InvalidHeader
+    );
     header = REFERENCE;
     header[8..12].fill(0);
-    assert_eq!(HeatmapPacket::new(&header, BUDGET).expect_err("zero extent"), WireError::InvalidHeader);
-    header[8..16].fill(255);
-    assert_eq!(HeatmapPacket::new(&header, BUDGET).expect_err("overflow"), WireError::SizeOverflow);
     assert_eq!(
-        HeatmapEncoder::new(PlotView::lines("line", ["X", "Y"], &[]), BUDGET).expect_err("not heatmap"),
+        HeatmapPacket::new(&header, BUDGET).expect_err("zero extent"),
+        WireError::InvalidHeader
+    );
+    header[8..16].fill(255);
+    assert_eq!(
+        HeatmapPacket::new(&header, BUDGET).expect_err("overflow"),
+        WireError::SizeOverflow
+    );
+    assert_eq!(
+        HeatmapEncoder::new(PlotView::lines("line", ["X", "Y"], &[]), BUDGET)
+            .expect_err("not heatmap"),
         WireError::NotHeatmap
     );
 }
@@ -141,7 +169,9 @@ fn decoded_axis_validation_remains_owned_by_iris() {
     let packet = HeatmapPacket::new(&bytes, BUDGET).expect("structural admission");
     let mut storage = [0.0; 11];
     assert_eq!(
-        packet.decode_into(&mut storage, "slice", ["X", "Y"], SCALE).expect_err("invalid axis"),
+        packet
+            .decode_into(&mut storage, "slice", ["X", "Y"], SCALE)
+            .expect_err("invalid axis"),
         WireError::InvalidPlot(PlotDataError::InvalidAxis)
     );
 }
@@ -153,7 +183,13 @@ fn render(view: PlotView<'_>) -> [u8; 96] {
     let heatmap = Heatmap::new(x, y, field, PlotRange::unit()).expect("heatmap");
     let mut pixels = [0; 96];
     heatmap
-        .render_rgba8(Viridis, PlotViewport::identity(), [6, 4], &mut pixels, &mut [None; 6])
+        .render_rgba8(
+            Viridis,
+            PlotViewport::identity(),
+            [6, 4],
+            &mut pixels,
+            &mut [None; 6],
+        )
         .expect("frame");
     pixels
 }
