@@ -1,9 +1,18 @@
 # Binary scientific plot transport
 
 Iris owns scientific model admission and visualization laws; Consus owns
-byte-order codecs and parsing budgets. The workspace-only iris-plot-wire
-adapter owns the versioned numeric plot transport envelopes. It is deliberately
-not a new production storage provider and is not yet published.
+byte-order codecs and parsing budgets. The `iris-plot-wire` adapter owns the versioned numeric plot transport
+envelopes. It is deliberately not a new production storage provider.
+The initial 0.1.0 release is intended for native and WASM consumer leaves;
+registry availability must be confirmed separately from repository merges.
+
+```toml
+iris = { package = "iris-viz", version = "0.2.3", default-features = false }
+iris-plot-wire = "0.1.0"
+```
+
+The format version is independent of the crate version. All v1 packet bytes
+remain unchanged by the initial release.
 
 ## Heatmap packet version 1
 
