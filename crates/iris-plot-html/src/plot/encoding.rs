@@ -1,6 +1,8 @@
 use iris::{
     color::{ColorMap, Normalized},
-    plot::{ColorScale, MarkerStyle, PlotAxis, PlotKind, PlotRange, PlotView, ScatterDomain},
+    plot::{
+        ColorScale, LineDomain, MarkerStyle, PlotAxis, PlotKind, PlotRange, PlotView, ScatterDomain,
+    },
     view::SeriesView,
 };
 use serde::{Serialize, Serializer, ser::SerializeSeq};
@@ -42,24 +44,15 @@ enum Payload<'a> {
 impl<'a> From<&PlotView<'a>> for PlotPayload<'a> {
     fn from(plot: &PlotView<'a>) -> Self {
         let data = match plot.kind() {
-            PlotKind::Lines { labels, series } => Payload::Lines {
-                labels,
-                series: Series(series),
-                x_bounds: extent(
-                    series
-                        .iter()
-                        .flat_map(|line| line.coordinates().iter().copied()),
-                )
-                .expanded()
-                .bounds(),
-                y_bounds: extent(
-                    series
-                        .iter()
-                        .flat_map(|line| line.samples().iter().copied()),
-                )
-                .expanded()
-                .bounds(),
-            },
+            PlotKind::Lines { labels, series } => {
+                let [x, y] = LineDomain::from_series(series).ranges();
+                Payload::Lines {
+                    labels,
+                    series: Series(series),
+                    x_bounds: x.bounds(),
+                    y_bounds: y.bounds(),
+                }
+            }
             PlotKind::Heatmap {
                 labels,
                 x,
