@@ -37,24 +37,8 @@
     let projected = [];
     let hover;
 
-    function expanded([min, max]) {
-        const gap = Math.max(Math.abs(min) * Number.EPSILON, 0.5);
-        return min === max ? [Math.max(-Number.MAX_VALUE, min - gap),
-            Math.min(Number.MAX_VALUE, max + gap)] : [min, max];
-    }
-
-    function edges(centres) {
-        if (centres.length === 1) return expanded([centres[0], centres[0]]);
-        const boundaries = [];
-        for (let i = 0; i < centres.length - 1; i++) {
-            boundaries.push(centres[i] / 2 + centres[i + 1] / 2);
-        }
-        return [Math.max(-Number.MAX_VALUE, centres[0] - (boundaries[0] - centres[0])),
-            ...boundaries, Math.min(Number.MAX_VALUE, centres.at(-1) + (centres.at(-1) - boundaries.at(-1)))];
-    }
-
-    const xEdges = plot.kind === "heatmap" ? edges(plot.x) : [];
-    const yEdges = plot.kind === "heatmap" ? edges(plot.y) : [];
+    const xEdges = plot.x_edges ?? [];
+    const yEdges = plot.y_edges ?? [];
     const xBase = plot.kind === "heatmap" ? [xEdges[0], xEdges.at(-1)] :
         plot.kind === "lines" ? plot.x_bounds : [0, 1];
     const yBase = plot.kind === "heatmap" ? [yEdges[0], yEdges.at(-1)] :
