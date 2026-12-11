@@ -1,6 +1,7 @@
 use crate::PlotError;
 use iris::{
     color::{NamedColorMap, Rgba},
+    plot::PlotAxis,
     view::{ScalarFieldView, SeriesView},
 };
 
@@ -53,8 +54,8 @@ enum PlotKind<'a> {
     },
     Heatmap {
         labels: [&'a str; 2],
-        x: &'a [f64],
-        y: &'a [f64],
+        x: PlotAxis<'a>,
+        y: PlotAxis<'a>,
         field: ScalarFieldView<'a, f64, 2>,
         scale: ColorScale<'a>,
     },
@@ -95,9 +96,8 @@ impl<'a> Plot<'a> {
         if field.extents() != &[y.len(), x.len()] {
             return Err(PlotError::ShapeMismatch);
         }
-        if !valid_axis(x) || !valid_axis(y) {
-            return Err(PlotError::InvalidAxis);
-        }
+        let x = PlotAxis::new(x).ok_or(PlotError::InvalidAxis)?;
+        let y = PlotAxis::new(y).ok_or(PlotError::InvalidAxis)?;
 
         Ok(Self {
             title,
@@ -141,10 +141,4 @@ impl<'a> Plot<'a> {
             },
         })
     }
-}
-
-fn valid_axis(axis: &[f64]) -> bool {
-    !axis.is_empty()
-        && axis.iter().all(|value| value.is_finite())
-        && axis.windows(2).all(|pair| pair[0] < pair[1])
 }

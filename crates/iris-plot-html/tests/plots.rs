@@ -81,6 +81,8 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
     assert_eq!(parsed["kind"], json!("heatmap"));
     assert_eq!(parsed["x"], json!(x));
     assert_eq!(parsed["y"], json!(y));
+    assert_eq!(parsed["x_edges"], json!([0.25, 1.75, 3.25]));
+    assert_eq!(parsed["y_edges"], json!([-3.5, -2.5, 1.5, 8.5]));
     assert_eq!(parsed["values"], json!(values));
     assert_eq!(parsed["scale"]["label"], json!("Pressure (Pa)"));
     assert_eq!(parsed["scale"]["bounds"], json!([1.0, 16.0]));
