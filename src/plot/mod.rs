@@ -3,7 +3,7 @@
 /// Closed, finite scalar range in the caller's display units.
 ///
 /// Constant ranges are valid for color scaling. Axis layouts that require
-/// a nonzero span should use the expanded method.
+/// a nonzero span should use [`Self::expanded`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PlotRange {
     min: f64,
@@ -19,8 +19,9 @@ impl PlotRange {
 
     /// Reduce a stream of samples without allocating or collecting it.
     ///
-    /// Nonfinite values are missing data. Returns None if no finite sample
+    /// Nonfinite values are missing data. Returns `None` if no finite sample
     /// is present; the caller chooses whether a unit-range fallback is suitable.
+    #[must_use]
     pub fn from_values(values: impl IntoIterator<Item = f64>) -> Option<Self> {
         let mut finite = values.into_iter().filter(|value| value.is_finite());
         let first = finite.next()?;
@@ -67,7 +68,7 @@ impl PlotRange {
     /// Normalize a finite sample into the closed unit interval.
     ///
     /// Values outside the range saturate, constant ranges map to 0.5, and
-    /// nonfinite samples return None. The overflowing-span path halves
+    /// nonfinite samples return `None`. The overflowing-span path halves
     /// operands before subtraction; the ordinary path preserves subnormals.
     #[must_use]
     pub fn normalize(self, value: f64) -> Option<f64> {
@@ -94,7 +95,7 @@ impl PlotRange {
 
     /// Interpolate a unit coordinate back into display units.
     ///
-    /// Returns None for nonfinite or out-of-range coordinates. Exact
+    /// Returns `None` for nonfinite or out-of-range coordinates. Exact
     /// endpoints are preserved. Opposite-sign endpoints use a convex blend
     /// only when direct subtraction would overflow.
     #[must_use]
