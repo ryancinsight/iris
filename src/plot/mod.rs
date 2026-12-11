@@ -1,7 +1,9 @@
 //! Plot geometry and finite scalar domains shared by native and browser adapters.
 
 mod axis;
+mod scatter;
 pub use axis::PlotAxis;
+pub use scatter::ScatterDomain;
 
 /// Closed, finite scalar range in the caller's display units.
 ///
