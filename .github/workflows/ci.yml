@@ -75,6 +75,8 @@ jobs:
         run: cargo build --locked -p iris-viz --no-default-features --target wasm32-unknown-unknown
       - name: Compile the full scientific core for browser WASM
         run: cargo build --locked -p iris-viz --all-features --target wasm32-unknown-unknown
+      - name: Compile the binary plot adapter for browser WASM
+        run: cargo build --locked -p iris-plot-wire --target wasm32-unknown-unknown
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo nextest run --locked --workspace --all-features
       - run: cargo test --locked --workspace --doc --all-features
