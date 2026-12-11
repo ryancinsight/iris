@@ -48,15 +48,19 @@ impl<'a> From<&Plot<'a>> for PlotPayload<'a> {
                 labels,
                 series: Series(series),
                 x_bounds: extent(
-                    series.iter().flat_map(|line| line.coordinates().iter().copied()),
+                    series
+                        .iter()
+                        .flat_map(|line| line.coordinates().iter().copied()),
                 )
-                    .expanded()
-                    .bounds(),
+                .expanded()
+                .bounds(),
                 y_bounds: extent(
-                    series.iter().flat_map(|line| line.samples().iter().copied()),
+                    series
+                        .iter()
+                        .flat_map(|line| line.samples().iter().copied()),
                 )
-                    .expanded()
-                    .bounds(),
+                .expanded()
+                .bounds(),
             },
             PlotKind::Heatmap {
                 labels,
