@@ -45,13 +45,19 @@ impl LineDomain {
     pub fn from_series(series: &[SeriesView<'_, f64, f64>]) -> Self {
         Self {
             x: PlotRange::from_values(
-                series.iter().flat_map(|line| line.coordinates().iter().copied()),
+                series
+                    .iter()
+                    .flat_map(|line| line.coordinates().iter().copied()),
             )
             .unwrap_or_else(PlotRange::unit)
             .expanded(),
-            y: PlotRange::from_values(series.iter().flat_map(|line| line.samples().iter().copied()))
-                .unwrap_or_else(PlotRange::unit)
-                .expanded(),
+            y: PlotRange::from_values(
+                series
+                    .iter()
+                    .flat_map(|line| line.samples().iter().copied()),
+            )
+            .unwrap_or_else(PlotRange::unit)
+            .expanded(),
         }
     }
 
@@ -83,7 +89,11 @@ impl LineDomain {
         series: &'a SeriesView<'_, f64, f64>,
         view: PlotViewport,
     ) -> impl Iterator<Item = LineSegment> + 'a {
-        let count = if Self::intersects(view) { usize::MAX } else { 0 };
+        let count = if Self::intersects(view) {
+            usize::MAX
+        } else {
+            0
+        };
         series
             .coordinates()
             .windows(2)
