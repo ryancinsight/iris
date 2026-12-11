@@ -81,6 +81,8 @@ jobs:
       - run: cargo nextest run --locked --workspace --all-features
       - run: cargo test --locked --workspace --doc --all-features
       - run: cargo doc --locked --workspace --no-deps --all-features
+      - name: Verify packaged plot wire crate against published Iris and Consus
+        run: cargo package --locked -p iris-plot-wire
 
   msrv:
     name: Rust 1.95.0 floor check
