@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.1
+
+### Added
+
+- Shared Rust plotting ranges, validated heatmap display axes, scatter domains,
+  normalized viewport transforms, and streamed numerical ticks. No new runtime
+  dependency or breaking change to the existing 0.2 color or view contracts.
+- Locked no-default and all-feature builds for the browser WASM target.
+
+### Changed
+
+- The restored standalone HTML adapter (iris-plot-html 0.2.0) computes finite
+  ranges, heatmap edges and scatter-domain scale in Rust. Its published Iris
+  dependency floor is 0.2.1, not the older palette-only 0.2.0 release.
+
 ## 0.2.0
 
 ### Fixed
