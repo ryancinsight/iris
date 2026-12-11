@@ -1,0 +1,35 @@
+name: Heatmap frame benchmark
+
+on:
+  pull_request:
+    paths:
+      - 'src/plot/**'
+      - 'benches/heatmap_frame.rs'
+      - 'tests/heatmap_efficiency.rs'
+      - '.github/workflows/heatmap-bench.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heatmap-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: 1.97.0
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          shared-key: iris-heatmap-bench
+          save-if: false
+      - name: Measure matched byte-identical heatmap frames
+        run: cargo bench --locked -p iris-viz --bench heatmap_frame

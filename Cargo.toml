@@ -51,6 +51,10 @@ harness = false
 name = "uniform_palette"
 harness = false
 
+[[bench]]
+name = "heatmap_frame"
+harness = false
+
 [lints]
 workspace = true
 
