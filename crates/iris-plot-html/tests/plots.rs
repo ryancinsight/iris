@@ -138,8 +138,8 @@ fn corrected_viridis_browser_pixels_match_reference() {
         label: "Pressure (Pa)",
         map: NamedColorMap::Viridis,
     };
-    let plot = Plot::heatmap("reference", ["X", "Y"], &axis, &axis, field, scale)
-        .expect("valid axes");
+    let plot =
+        Plot::heatmap("reference", ["X", "Y"], &axis, &axis, field, scale).expect("valid axes");
     let mut renderer = HtmlPlotBackend::default();
     let (_, parsed) = encoded(renderer.render(&plot).expect("HTML"));
     for (index, expected) in [
