@@ -1,0 +1,107 @@
+use super::PlotRange;
+
+/// A validated, borrowed axis of strictly increasing finite cell centers.
+///
+/// Display cell boundaries are inferred from adjacent center midpoints.
+/// Outer boundaries reflect the nearest midpoint, saturating at the largest
+/// finite coordinate. Singleton axes use the constant display-range policy.
+/// An axis with coincident rounded boundaries is rejected rather than silently
+/// drawing a zero-width cell. These are display coordinates, not physical
+/// acquisition or simulation grid geometry.
+#[derive(Debug, Clone, Copy)]
+pub struct PlotAxis<'a> {
+    centers: &'a [f64],
+    bounds: [f64; 2],
+}
+
+impl<'a> PlotAxis<'a> {
+    /// Validate centers and all inferred boundaries without allocating.
+    ///
+    /// Returns `None` for an empty, nonfinite, nonincreasing or unrepresentable
+    /// axis. The input centers remain borrowed.
+    #[must_use]
+    pub fn new(centers: &'a [f64]) -> Option<Self> {
+        let first = *centers.first()?;
+        let last = *centers.last()?;
+        if centers.iter().any(|v| !v.is_finite())
+            || centers.windows(2).any(|pair| pair[0] >= pair[1])
+        {
+            return None;
+        }
+        let bounds = if centers.len() == 1 {
+            PlotRange::new(first, first)?.expanded().bounds()
+        } else {
+            let left = first.midpoint(centers[1]);
+            let right = centers[centers.len() - 2].midpoint(last);
+            [
+                (first - (left - first)).max(-f64::MAX),
+                (last + (last - right)).min(f64::MAX),
+            ]
+        };
+        let axis = Self { centers, bounds };
+        let mut previous = bounds[0];
+        for edge in axis.edges().skip(1) {
+            if edge <= previous {
+                return None;
+            }
+            previous = edge;
+        }
+        Some(axis)
+    }
+
+    /// Borrow the original display coordinates.
+    #[must_use]
+    pub const fn centers(self) -> &'a [f64] {
+        self.centers
+    }
+
+    /// Outer display cell boundaries.
+    #[must_use]
+    pub const fn bounds(self) -> [f64; 2] {
+        self.bounds
+    }
+
+    /// Get a boundary by index, including both outer boundaries.
+    #[must_use]
+    pub fn edge(self, index: usize) -> Option<f64> {
+        if index == 0 {
+            Some(self.bounds[0])
+        } else if index == self.centers.len() {
+            Some(self.bounds[1])
+        } else {
+            let previous = *self.centers.get(index - 1)?;
+            let next = *self.centers.get(index)?;
+            Some(previous.midpoint(next))
+        }
+    }
+
+    /// Stream all boundaries without allocating.
+    pub fn edges(self) -> impl Iterator<Item = f64> + 'a {
+        core::iter::once(self.bounds[0])
+            .chain(self.centers.windows(2).map(|pair| pair[0].midpoint(pair[1])))
+            .chain(core::iter::once(self.bounds[1]))
+    }
+
+    /// Locate a coordinate with interior boundaries assigned to the cell above.
+    ///
+    /// The final outer boundary belongs to the final cell. Nonfinite and
+    /// outside coordinates return `None`. Search uses logarithmic work and
+    /// does not allocate an auxiliary edge array.
+    #[must_use]
+    pub fn locate(self, coordinate: f64) -> Option<usize> {
+        if !(self.bounds[0]..=self.bounds[1]).contains(&coordinate) {
+            return None;
+        }
+        let mut lower = 0;
+        let mut upper = self.centers.len();
+        while upper - lower > 1 {
+            let middle = usize::midpoint(lower, upper);
+            if coordinate >= self.edge(middle)? {
+                lower = middle;
+            } else {
+                upper = middle;
+            }
+        }
+        Some(lower)
+    }
+}
