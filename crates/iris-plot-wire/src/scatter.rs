@@ -6,9 +6,11 @@ use iris::{
     plot::{ColorScale, MarkerStyle, PlotKind, PlotView},
 };
 
-use super::{
-    HEADER, ORDER, SCALAR_BYTES, WireError, checked_payload, decode_scalars, encode_scalars,
-    exact_length,
+use crate::{
+    WireError,
+    envelope::{
+        HEADER, ORDER, SCALAR_BYTES, checked_payload, decode_scalars, encode_scalars, exact_length,
+    },
 };
 
 const MAGIC: &[u8; 8] = b"IRIS-SC\x01";

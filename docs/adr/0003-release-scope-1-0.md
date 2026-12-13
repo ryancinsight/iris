@@ -18,11 +18,12 @@ Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
 
 - **M-correctness** (0.1.5): resolve open correctness defects with
   value-semantic evidence and green gates.
-- **M-contract-verification** (0.2.0): complete contract, API-surface, and
-  verification/documentation items required for a stable 1.0 boundary.
-- **M-1.0** (1.0.0): release-ready (authority-gated): release automation and
-  package verification complete, public docs/examples current, and gates green
-  with no open correctness items.
+- **M-contract-verification** (`iris-viz` 0.3.0): complete contract,
+  API-surface, and verification/documentation items required for a stable
+  1.0 boundary.
+- **M-1.0** (`iris-viz` 1.0.0): release-ready (authority-gated): release
+  automation and package verification complete, public docs/examples current,
+  and gates green with no open correctness items.
 
 ## Alternatives
 
@@ -50,3 +51,13 @@ Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
   each of the fifteen original case ids and the ten added, 25 lines in all, a
   check that still fails without the bench. Evidence:
   `benches/lookup_table_sample.rs` and `docs/verification/lookup-table-sample.md`.
+- Revision 2026-12-13: the workspace now holds three packages (`iris-viz`,
+  `iris-plot-html`, `iris-plot-wire`), so a bare planned version no longer
+  says which package it belongs to. Both milestones plan `iris-viz` versions:
+  the exits test the core crate's palette, lookup-table and field-view
+  contracts, and its SemVer gate and release path. The ladder field now names
+  the package. `iris-viz` released 0.2.0 through 0.2.3 (tags
+  `crate-iris-viz-v0.2.0` to `crate-iris-viz-v0.2.3`, manifest 0.2.3) while
+  the M-contract-verification exit was still open, so its planned version
+  moves to the next minor above the highest release tag and manifest, 0.3.0.
+  The adapter crates follow their own versions and are not milestone targets.

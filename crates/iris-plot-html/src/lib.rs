@@ -1,5 +1,7 @@
 //! Standalone interactive HTML for borrowed Iris series and scalar fields.
 
+#![deny(missing_docs)]
+
 mod backend;
 mod error;
 mod plot;
