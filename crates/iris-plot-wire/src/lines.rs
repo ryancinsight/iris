@@ -6,8 +6,9 @@ use iris::{
     view::SeriesView,
 };
 
-use super::{
-    HEADER, ORDER, WireError, checked_payload, decode_scalars, encode_scalars, exact_length,
+use crate::{
+    WireError,
+    envelope::{HEADER, ORDER, checked_payload, decode_scalars, encode_scalars, exact_length},
 };
 
 const MAGIC: &[u8; 8] = b"IRIS-LN\x01";
