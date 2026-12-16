@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.4
+
+### Added
+
+- Allocation-free scientific line segment clipping and stable nearest-sample
+  selection in display pixels.
+- Borrowed scatter scenes with shared color normalization, marker visibility
+  and painter-order selection. Missing and transparent markers do not enter
+  the painted scene.
+
+### Changed
+
+- Heatmaps and scatter share the same normalized color boundary. The HTML
+  adapter reuses the shared line-domain reduction without changing its JSON
+  bounds or public constructor contract. Binary transport v1 is unchanged;
+  wire consumers may continue to resolve the compatible Iris 0.2 series.
+
 ## 0.2.3
 
 ### Added
