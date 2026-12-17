@@ -1,9 +1,10 @@
 //! Contiguous point records and optional scalar colors.
 
+use aequitas::unit::LinearUnit;
 use consus_core::{ParseBudget, read_integer, write_integer};
 use iris::{
     color::Rgba,
-    plot::{ColorScale, MarkerStyle, PlotKind, PlotView},
+    plot::{ColorScale, MarkerStyle, PlotKind, PlotView, ScatterX, ScatterY, ScatterZ},
 };
 
 use crate::{
@@ -176,14 +177,17 @@ impl<'a> ScatterPacket<'a> {
     /// # Errors
     /// Rejects inconsistent storage lengths and mismatched color metadata
     /// before writing. Iris validates the resulting marker style.
-    pub fn decode_into<'b>(
+    pub fn decode_into<'b, D, U>(
         self,
         points: &'b mut [[f64; 3]],
         values: &'b mut [f64],
         title: &'b str,
         labels: [&'b str; 3],
         style: ScatterStyle<'b>,
-    ) -> Result<PlotView<'b>, WireError> {
+    ) -> Result<PlotView<'b>, WireError>
+    where
+        U: LinearUnit<D>,
+    {
         exact_length(self.point_count(), points.len())?;
         exact_length(self.color_count(), values.len())?;
         if self.is_scaled() != matches!(style, ScatterStyle::Scaled { .. }) {
@@ -201,6 +205,14 @@ impl<'a> ScatterPacket<'a> {
                 radius,
             },
         };
-        PlotView::scatter(title, labels, points, style).map_err(WireError::InvalidPlot)
+        PlotView::scatter(
+            title,
+            ScatterX::<U>::new::<D>(labels[0]),
+            ScatterY::<U>::new::<D>(labels[1]),
+            ScatterZ::<U>::new::<D>(labels[2]),
+            points,
+            style,
+        )
+        .map_err(WireError::InvalidPlot)
     }
 }

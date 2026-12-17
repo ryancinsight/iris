@@ -1,9 +1,16 @@
 //! Independent byte and source-order fixtures for the plot wire adapters.
 
+use aequitas::systems::si::{
+    dimensions::Pressure,
+    units::{One, Pascal, Second},
+};
 use consus_core::ParseBudget;
 use iris::{
     color::{NamedColorMap, Rgba},
-    plot::{ColorScale, MarkerStyle, PlotKind, PlotView},
+    plot::{
+        AbscissaLabel, ColorScale, MarkerStyle, OrdinateLabel, PlotKind, PlotView, ScatterX,
+        ScatterY, ScatterZ,
+    },
     view::SeriesView,
 };
 use iris_plot_wire::{
@@ -11,10 +18,8 @@ use iris_plot_wire::{
 };
 
 const BUDGET: ParseBudget = ParseBudget::new(1024, 64, 0);
-const SCALE: ColorScale<'_> = ColorScale {
-    label: "Pressure (Pa)",
-    map: NamedColorMap::Viridis,
-};
+const SCALE: ColorScale<'_> =
+    ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
 const LINE: [u8; 76] = [
     0x49, 0x52, 0x49, 0x53, 0x2d, 0x4c, 0x4e, 0x01, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -41,7 +46,12 @@ fn ragged_line_packet_matches_independent_bytes_and_preserves_pairs() {
         SeriesView::new("empty", &[], &[]).expect("empty"),
         SeriesView::new("last", &tiny, &infinite).expect("pairs"),
     ];
-    let view = PlotView::lines("series", ["Time (s)", "Pressure (Pa)"], &series);
+    let view = PlotView::lines(
+        "series",
+        AbscissaLabel::<Second>::new("Time"),
+        OrdinateLabel::<Pascal>::new::<Pressure>("Pressure"),
+        &series,
+    );
     let encoder = LineEncoder::new(view, BUDGET).expect("encoder");
     assert_eq!(encoder.byte_len(), LINE.len());
     let mut bytes = [0; 76];
@@ -83,7 +93,12 @@ fn ragged_line_packet_matches_independent_bytes_and_preserves_pairs() {
                 .collect::<Vec<_>>()
         );
     }
-    let restored_view = PlotView::lines("series", ["Time (s)", "Pressure (Pa)"], &restored);
+    let restored_view = PlotView::lines(
+        "series",
+        AbscissaLabel::<Second>::new("Time"),
+        OrdinateLabel::<Pascal>::new::<Pressure>("Pressure"),
+        &restored,
+    );
     LineEncoder::new(restored_view, BUDGET)
         .expect("encoder")
         .encode_into(&mut bytes)
@@ -100,7 +115,9 @@ fn scatter_packet_matches_independent_bytes_and_preserves_original_indices() {
     let values = [0.5, f64::from_bits(0x7ff8_1234_5678_9abc)];
     let view = PlotView::scatter(
         "points",
-        ["X", "Y", "Z"],
+        ScatterX::<One>::new("X"),
+        ScatterY::<One>::new("Y"),
+        ScatterZ::<One>::new("Z"),
         &points,
         MarkerStyle::Scaled {
             values: &values,
@@ -121,7 +138,7 @@ fn scatter_packet_matches_independent_bytes_and_preserves_original_indices() {
     let mut restored_points = [[0.0; 3]; 2];
     let mut restored_values = [0.0; 2];
     let view = packet
-        .decode_into(
+        .decode_into::<_, One>(
             &mut restored_points,
             &mut restored_values,
             "points",
@@ -223,7 +240,7 @@ fn wrong_target_or_style_leaves_caller_storage_unchanged() {
     };
     assert_eq!(
         scatter
-            .decode_into(&mut points, &mut values, "points", ["X", "Y", "Z"], solid)
+            .decode_into::<_, One>(&mut points, &mut values, "points", ["X", "Y", "Z"], solid)
             .expect_err("metadata mismatch"),
         WireError::StyleMismatch
     );
@@ -247,7 +264,15 @@ fn empty_scatter_retains_the_scalar_style_flag_and_empty_line_is_valid() {
             radius: 1,
         },
     ] {
-        let view = PlotView::scatter("empty", ["X", "Y", "Z"], &[], style).expect("empty");
+        let view = PlotView::scatter(
+            "empty",
+            ScatterX::<One>::new("X"),
+            ScatterY::<One>::new("Y"),
+            ScatterZ::<One>::new("Z"),
+            &[],
+            style,
+        )
+        .expect("empty");
         let mut bytes = [0; 16];
         ScatterEncoder::new(view, BUDGET)
             .expect("encoder")
@@ -262,10 +287,18 @@ fn empty_scatter_retains_the_scalar_style_flag_and_empty_line_is_valid() {
         );
     }
     let mut bytes = [0; 16];
-    LineEncoder::new(PlotView::lines("empty", ["X", "Y"], &[]), BUDGET)
-        .expect("encoder")
-        .encode_into(&mut bytes)
-        .expect("encode");
+    LineEncoder::new(
+        PlotView::lines(
+            "empty",
+            AbscissaLabel::<One>::new("X"),
+            OrdinateLabel::<One>::new("Y"),
+            &[],
+        ),
+        BUDGET,
+    )
+    .expect("encoder")
+    .encode_into(&mut bytes)
+    .expect("encode");
     let packet = LinePacket::new(&bytes, BUDGET).expect("packet");
     assert_eq!(packet.series_count(), 0);
     let mut storage = [];

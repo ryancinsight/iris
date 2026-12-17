@@ -9,6 +9,9 @@
     document.title = plot.title;
     const finite = Number.isFinite;
     const display = value => finite(value) ? value.toPrecision(5) : "Unavailable";
+    const caption = (label, unit) => unit ? label + " (" + unit + ")" : label;
+    const axisCaption = index => caption(plot.labels[index], plot.units && plot.units[index]);
+    const scaleCaption = scale => caption(scale.label, scale.unit);
     const lineColors = ["#235ea2", "#b63b43", "#14776b", "#8d4d13", "#644994"];
     const visible = plot.series?.map(() => true);
     if (plot.series?.length) {
@@ -93,11 +96,11 @@
             context.fillText(display(yValue), area.left - 5, y + 4);
         }
         context.textAlign = "center";
-        context.fillText(plot.labels[0], area.left + area.width / 2, area.bottom + 37);
+        context.fillText(axisCaption(0), area.left + area.width / 2, area.bottom + 37);
         context.save();
         context.translate(15, area.top + area.height / 2);
         context.rotate(-Math.PI / 2);
-        context.fillText(plot.labels[1], 0, 0);
+        context.fillText(axisCaption(1), 0, 0);
         context.restore();
     }
 
@@ -112,7 +115,7 @@
         context.textAlign = "left";
         context.fillText(display(colorBounds[1]), barX + 17, area.top + 10);
         context.fillText(display(colorBounds[0]), barX + 17, area.bottom);
-        context.fillText(scale.label, barX, area.bottom + 20);
+        context.fillText(scaleCaption(scale), barX, area.bottom + 20);
     }
 
     function lines() {
@@ -213,7 +216,7 @@
         if (plot.kind === "scatter") {
             context.fillStyle = "#223249";
             context.textAlign = "center";
-            context.fillText(plot.labels.join(" · "), area.left + area.width / 2, area.bottom + 25);
+            context.fillText(plot.labels.map((label, index) => axisCaption(index)).join(" · "), area.left + area.width / 2, area.bottom + 25);
         }
         scaleLegend();
         status.textContent = hover ?? prompt;
@@ -243,7 +246,7 @@
         if (plot.kind !== "scatter") {
             const x = interpolate(...xBase, ((px - area.left) / area.width - view.x) / view.zoom);
             const y = interpolate(...yBase, ((area.bottom - py) / area.height - view.y) / view.zoom);
-            const xy = plot.labels[0] + " " + display(x) + " · " + plot.labels[1] + " " + display(y);
+            const xy = axisCaption(0) + " " + display(x) + " · " + axisCaption(1) + " " + display(y);
             if (plot.kind === "lines") {
                 let nearest;
                 let distance = 81;
@@ -265,13 +268,13 @@
             const col = cell(xEdges, x);
             const row = cell(yEdges, y);
             if (col < 0 || row < 0) return xy;
-            return xy + " · " + plot.scale.label + " " + display(plot.values[row * plot.x.length + col]);
+            return xy + " · " + scaleCaption(plot.scale) + " " + display(plot.values[row * plot.x.length + col]);
         }
         const match = projected.findLast(point => (px - point.x) ** 2 + (py - point.y) ** 2 <= 81);
         if (!match) return undefined;
         const point = plot.points[match.index];
-        const coords = point.map((value, axis) => plot.labels[axis] + " " + display(value)).join(" · ");
-        return scale ? coords + " · " + scale.label + " " + display(plot.markers.values[match.index]) : coords;
+        const coords = point.map((value, axis) => axisCaption(axis) + " " + display(value)).join(" · ");
+        return scale ? coords + " · " + scaleCaption(scale) + " " + display(plot.markers.values[match.index]) : coords;
     }
 
     function reset() {

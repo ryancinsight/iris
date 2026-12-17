@@ -2,7 +2,7 @@
 
 use crate::{color::ColorMap, view::ScalarFieldView};
 
-use super::{PlotAxis, PlotRange, PlotViewport};
+use super::{HorizontalAxis, PlotAxis, PlotRange, PlotViewport, VerticalAxis};
 
 /// The source cell beneath a viewport coordinate.
 ///
@@ -21,7 +21,9 @@ pub struct HeatmapSample {
 /// A borrowed scientific field and its display axes and color range.
 ///
 /// The source layout is [vertical samples, horizontal samples], with
-/// row zero at the bottom of the scientific plot. The output framebuffer
+/// row zero at the bottom of the scientific plot. That shape is C order on
+/// [`crate::view::ScalarFieldView`]: `value_at([row, column])` addresses
+/// `row * columns + column`. The output framebuffer
 /// has row zero at the top, as required by typical presentation hosts.
 /// This contract does not own generic rasterization or browser surfaces.
 #[derive(Debug, Clone, Copy)]
@@ -41,11 +43,13 @@ impl<'a> Heatmap<'a> {
     /// The explicit color range remains fixed across viewport changes.
     #[must_use]
     pub fn new(
-        x: PlotAxis<'a>,
-        y: PlotAxis<'a>,
+        horizontal: HorizontalAxis<'a>,
+        vertical: VerticalAxis<'a>,
         field: ScalarFieldView<'a, f64, 2>,
         color_range: PlotRange,
     ) -> Option<Self> {
+        let x = horizontal.axis();
+        let y = vertical.axis();
         if field.extents() != &[y.centers().len(), x.centers().len()] {
             return None;
         }

@@ -1,8 +1,9 @@
 //! Row-major heatmap fields with their horizontal and vertical centers.
 
+use aequitas::unit::LinearUnit;
 use consus_core::{ParseBudget, read_integer, write_integer};
 use iris::{
-    plot::{ColorScale, PlotDataError, PlotKind, PlotView},
+    plot::{ColorScale, HorizontalAxis, PlotDataError, PlotKind, PlotView, VerticalAxis},
     view::ScalarFieldView,
 };
 
@@ -159,13 +160,17 @@ impl<'a> HeatmapPacket<'a> {
     /// # Errors
     /// Wrong storage length is rejected before writing. Invalid decoded axes
     /// return an Iris plot error after the storage has been populated.
-    pub fn decode_into<'b>(
+    pub fn decode_into<'b, Dx, Ux, Dy, Uy>(
         self,
         storage: &'b mut [f64],
         title: &'b str,
         labels: [&'b str; 2],
         scale: ColorScale<'b>,
-    ) -> Result<PlotView<'b>, WireError> {
+    ) -> Result<PlotView<'b>, WireError>
+    where
+        Ux: LinearUnit<Dx>,
+        Uy: LinearUnit<Dy>,
+    {
         exact_length(self.scalar_count(), storage.len())?;
         decode_scalars(self.payload, storage)?;
         let [height, width] = self.shape();
@@ -173,6 +178,10 @@ impl<'a> HeatmapPacket<'a> {
         let (y, values) = remainder.split_at(height);
         let field = ScalarFieldView::new(values, [height, width])
             .map_err(|_| WireError::InvalidPlot(PlotDataError::ShapeMismatch))?;
-        PlotView::heatmap(title, labels, x, y, field, scale).map_err(WireError::InvalidPlot)
+        let horizontal = HorizontalAxis::new::<Dx, Ux>(labels[0], x)
+            .ok_or(WireError::InvalidPlot(PlotDataError::InvalidAxis))?;
+        let vertical = VerticalAxis::new::<Dy, Uy>(labels[1], y)
+            .ok_or(WireError::InvalidPlot(PlotDataError::InvalidAxis))?;
+        PlotView::heatmap(title, horizontal, vertical, field, scale).map_err(WireError::InvalidPlot)
     }
 }

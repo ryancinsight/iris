@@ -1,15 +1,24 @@
 //! Analytic scientific heatmap frame and cursor fixtures.
 
+use aequitas::systems::si::units::One;
 use iris::{
     color::map::{Grayscale, Viridis},
-    plot::{Heatmap, HeatmapSample, PlotAxis, PlotRange, PlotViewport},
+    plot::{Heatmap, HeatmapSample, HorizontalAxis, PlotRange, PlotViewport, VerticalAxis},
     view::ScalarFieldView,
 };
 
+fn horizontal(centers: &[f64]) -> HorizontalAxis<'_> {
+    HorizontalAxis::new::<_, One>("x", centers).expect("x")
+}
+
+fn vertical(centers: &[f64]) -> VerticalAxis<'_> {
+    VerticalAxis::new::<_, One>("y", centers).expect("y")
+}
+
 fn fixture(values: &[f64; 6]) -> Heatmap<'_> {
     Heatmap::new(
-        PlotAxis::new(&[1.0, 3.0, 9.0]).expect("x"),
-        PlotAxis::new(&[1.0, 3.0]).expect("y"),
+        horizontal(&[1.0, 3.0, 9.0]),
+        vertical(&[1.0, 3.0]),
         ScalarFieldView::new(values, [2, 3]).expect("field"),
         PlotRange::unit(),
     )
@@ -97,9 +106,14 @@ fn zoom_and_pan_preserve_source_selection_and_fixed_color_range() {
 
 #[test]
 fn corrected_viridis_reference_midpoint_survives_the_frame_boundary() {
-    let x = PlotAxis::new(&[0.0]).expect("axis");
     let field = ScalarFieldView::new(&[0.5], [1, 1]).expect("field");
-    let heatmap = Heatmap::new(x, x, field, PlotRange::unit()).expect("heatmap");
+    let heatmap = Heatmap::new(
+        horizontal(&[0.0]),
+        vertical(&[0.0]),
+        field,
+        PlotRange::unit(),
+    )
+    .expect("heatmap");
     let mut frame = [0; 4];
     assert!(
         heatmap
@@ -147,7 +161,14 @@ fn invalid_frame_shape_does_not_modify_caller_storage() {
     );
     assert_eq!(frame, [17; 16]);
     assert_eq!(columns, [Some(9); 2]);
-    let axis = PlotAxis::new(&[0.0]).expect("axis");
     let field = ScalarFieldView::new(&values, [2, 3]).expect("field");
-    assert!(Heatmap::new(axis, axis, field, PlotRange::unit()).is_none());
+    assert!(
+        Heatmap::new(
+            horizontal(&[0.0]),
+            vertical(&[0.0]),
+            field,
+            PlotRange::unit()
+        )
+        .is_none()
+    );
 }

@@ -2,7 +2,10 @@
 
 use crate::PlotError;
 use iris::{
-    plot::{ColorScale, MarkerStyle, PlotView},
+    plot::{
+        AbscissaLabel, ColorScale, HorizontalAxis, MarkerStyle, OrdinateLabel, PlotView, ScatterX,
+        ScatterY, ScatterZ, VerticalAxis,
+    },
     view::{ScalarFieldView, SeriesView},
 };
 
@@ -13,44 +16,46 @@ use iris::{
 pub struct Plot<'a>(PlotView<'a>);
 
 impl<'a> Plot<'a> {
-    /// Borrow paired line series with horizontal and vertical axis labels.
+    /// Borrow paired line series whose display numbers are in the named units.
     #[must_use]
-    pub const fn lines(
+    pub const fn lines<Ux, Uy>(
         title: &'a str,
-        labels: [&'a str; 2],
+        abscissa: AbscissaLabel<'a, Ux>,
+        ordinate: OrdinateLabel<'a, Uy>,
         series: &'a [SeriesView<'a, f64, f64>],
     ) -> Self {
-        Self(PlotView::lines(title, labels, series))
+        Self(PlotView::lines(title, abscissa, ordinate, series))
     }
 
     /// Borrow a row-major field with shape [vertical samples, horizontal samples].
     ///
     /// # Errors
-    /// Returns an error for malformed axes or a field with different extents.
+    /// Returns an error when the field extents differ from the axes.
     pub fn heatmap(
         title: &'a str,
-        labels: [&'a str; 2],
-        x: &'a [f64],
-        y: &'a [f64],
+        horizontal: HorizontalAxis<'a>,
+        vertical: VerticalAxis<'a>,
         field: ScalarFieldView<'a, f64, 2>,
         scale: ColorScale<'a>,
     ) -> Result<Self, PlotError> {
-        PlotView::heatmap(title, labels, x, y, field, scale)
+        PlotView::heatmap(title, horizontal, vertical, field, scale)
             .map(Self)
             .map_err(PlotError::from)
     }
 
-    /// Borrow three-dimensional points with optional scalar coloring.
+    /// Borrow three-dimensional points that share one aequitas dimension.
     ///
     /// # Errors
     /// Returns an error for a zero marker radius or mismatched scalar data.
-    pub fn scatter(
+    pub fn scatter<U>(
         title: &'a str,
-        labels: [&'a str; 3],
+        x: ScatterX<'a, U>,
+        y: ScatterY<'a, U>,
+        z: ScatterZ<'a, U>,
         points: &'a [[f64; 3]],
         style: MarkerStyle<'a>,
     ) -> Result<Self, PlotError> {
-        PlotView::scatter(title, labels, points, style)
+        PlotView::scatter(title, x, y, z, points, style)
             .map(Self)
             .map_err(PlotError::from)
     }

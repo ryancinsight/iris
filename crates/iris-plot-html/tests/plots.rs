@@ -1,7 +1,15 @@
 //! Value-level checks against the encoded browser data.
 
+use aequitas::systems::si::{
+    dimensions::{Pressure, Time},
+    units::{Meter, One, Pascal, Second},
+};
+use aequitas::unit::LinearUnit;
 use iris::{
     color::{ColorMap, NamedColorMap, Normalized, Rgba},
+    plot::{
+        AbscissaLabel, HorizontalAxis, OrdinateLabel, ScatterX, ScatterY, ScatterZ, VerticalAxis,
+    },
     render::RenderBackend,
     view::{ScalarFieldView, SeriesView},
 };
@@ -31,7 +39,12 @@ fn lines_retain_samples_labels_and_track_missing_values() {
     let samples = tracing::info_span!("arrange").in_scope(|| [2.0, f64::NAN, -3.0]);
     let name = "A </script><script>unexpected</script>";
     let views = [SeriesView::new(name, &[0.5, 1.0, 2.0], &samples).expect("paired series")];
-    let plot = Plot::lines(name, ["Time (s)", "Pressure (Pa)"], &views);
+    let plot = Plot::lines(
+        name,
+        AbscissaLabel::<Second>::new("Time"),
+        OrdinateLabel::<Pascal>::new::<Pressure>("Pressure"),
+        &views,
+    );
     let mut renderer = HtmlPlotBackend::default();
 
     let (data, parsed) = tracing::info_span!("act")
@@ -43,7 +56,11 @@ fn lines_retain_samples_labels_and_track_missing_values() {
         json!({
             "kind": "lines",
             "title": name,
-            "labels": ["Time (s)", "Pressure (Pa)"],
+            "labels": ["Time", "Pressure"],
+            "units": [
+                <Second as LinearUnit<Time>>::SYMBOL,
+                <Pascal as LinearUnit<Pressure>>::SYMBOL,
+            ],
             "x_bounds": [0.5, 2.0],
             "y_bounds": [-3.0, 2.0],
             "series": [{"name": name, "x": [0.5, 1.0, 2.0], "y": [2.0, null, -3.0]}]
@@ -62,19 +79,28 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
         )
     });
     let field = ScalarFieldView::new(&values, [3, 2]).expect("valid field");
-    let scale = ColorScale {
-        label: "Pressure (Pa)",
-        map: NamedColorMap::Viridis,
-    };
+    let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
     let mut renderer = HtmlPlotBackend::default();
     let (parsed, shape_failure, axis_failure) = tracing::info_span!("act").in_scope(|| {
-        let plot =
-            Plot::heatmap("slice", ["X (m)", "Y (m)"], &x, &y, field, scale).expect("valid axes");
+        let plot = Plot::heatmap(
+            "slice",
+            HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
+            VerticalAxis::new::<_, Meter>("Y", &y).expect("y"),
+            field,
+            scale,
+        )
+        .expect("valid axes");
         let (_, parsed) = encoded(renderer.render(&plot).expect("rendered plot"));
         (
             parsed,
-            Plot::heatmap("slice", ["X", "Y"], &y, &x, field, scale),
-            Plot::heatmap("slice", ["X", "Y"], &[2.0, 1.0], &y, field, scale),
+            Plot::heatmap(
+                "slice",
+                HorizontalAxis::new::<_, Meter>("X", &y).expect("x"),
+                VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
+                field,
+                scale,
+            ),
+            HorizontalAxis::new::<_, Meter>("X", &[2.0, 1.0]),
         )
     });
     let _assert = tracing::info_span!("assert").entered();
@@ -84,7 +110,11 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
     assert_eq!(parsed["x_edges"], json!([0.25, 1.75, 3.25]));
     assert_eq!(parsed["y_edges"], json!([-3.5, -2.5, 1.5, 8.5]));
     assert_eq!(parsed["values"], json!(values));
-    assert_eq!(parsed["scale"]["label"], json!("Pressure (Pa)"));
+    assert_eq!(parsed["scale"]["label"], json!("Pressure"));
+    assert_eq!(
+        parsed["scale"]["unit"],
+        json!(<Pascal as LinearUnit<Pressure>>::SYMBOL)
+    );
     assert_eq!(parsed["scale"]["bounds"], json!([1.0, 16.0]));
     for channel in [0, 137, 255] {
         let expected = scale.map.sample(Normalized::from_u8(channel)).to_rgba8();
@@ -94,7 +124,7 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
         );
     }
     assert!(matches!(shape_failure, Err(PlotError::ShapeMismatch)));
-    assert!(matches!(axis_failure, Err(PlotError::InvalidAxis)));
+    assert!(axis_failure.is_none());
 }
 
 #[test]
@@ -103,24 +133,43 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
     let points = tracing::info_span!("arrange").in_scope(|| [[0.0, 0.5, -1.0], [5.0, -0.75, 0.0]]);
     let style = MarkerStyle::Scaled {
         values: &[4.0, -1.0],
-        scale: ColorScale {
-            label: "Scalar",
-            map: NamedColorMap::CoolWarm,
-        },
+        scale: ColorScale::unitless("Scalar", NamedColorMap::CoolWarm),
         radius: 3,
     };
     let mut renderer = HtmlPlotBackend::default();
     let (first, second, missing_value) = tracing::info_span!("act").in_scope(|| {
-        let colored =
-            Plot::scatter("colored", ["x", "y", "z"], &points, style).expect("valid markers");
+        let colored = Plot::scatter(
+            "colored",
+            ScatterX::<One>::new("x"),
+            ScatterY::<One>::new("y"),
+            ScatterZ::<One>::new("z"),
+            &points,
+            style,
+        )
+        .expect("valid markers");
         let first = encoded(renderer.render(&colored).expect("colored plot")).1;
         let solid = MarkerStyle::Solid {
             color: Rgba::new([1.0, 0.0, 0.0, 1.0]).expect("red"),
             radius: 4,
         };
-        let plain = Plot::scatter("plain", ["x", "y", "z"], &points, solid).expect("valid markers");
+        let plain = Plot::scatter(
+            "plain",
+            ScatterX::<One>::new("x"),
+            ScatterY::<One>::new("y"),
+            ScatterZ::<One>::new("z"),
+            &points,
+            solid,
+        )
+        .expect("valid markers");
         let second = encoded(renderer.render(&plain).expect("plain plot")).1;
-        let missing = Plot::scatter("bad", ["x", "y", "z"], &points[..1], style);
+        let missing = Plot::scatter(
+            "bad",
+            ScatterX::<One>::new("x"),
+            ScatterY::<One>::new("y"),
+            ScatterZ::<One>::new("z"),
+            &points[..1],
+            style,
+        );
         (first, second, missing)
     });
     let _assert = tracing::info_span!("assert").entered();
@@ -145,12 +194,15 @@ fn corrected_viridis_browser_pixels_match_reference() {
     let values = [0.0, 1.0, 2.0, 3.0];
     let field = ScalarFieldView::new(&values, [2, 2]).expect("field");
     let axis = [0.0, 1.0];
-    let scale = ColorScale {
-        label: "Pressure (Pa)",
-        map: NamedColorMap::Viridis,
-    };
-    let plot =
-        Plot::heatmap("reference", ["X", "Y"], &axis, &axis, field, scale).expect("valid axes");
+    let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
+    let plot = Plot::heatmap(
+        "reference",
+        HorizontalAxis::new::<_, Meter>("X", &axis).expect("x"),
+        VerticalAxis::new::<_, Meter>("Y", &axis).expect("y"),
+        field,
+        scale,
+    )
+    .expect("valid axes");
     let mut renderer = HtmlPlotBackend::default();
     let (_, parsed) = encoded(renderer.render(&plot).expect("HTML"));
     for (index, expected) in [
@@ -171,12 +223,23 @@ fn core_plot_view_and_compatibility_facade_render_identical_documents() {
     let x = [0.0, 1.0];
     let values = [0.0, 0.5, f64::NAN, 1.0];
     let field = ScalarFieldView::new(&values, [2, 2]).expect("field");
-    let scale = ColorScale {
-        label: "Pressure (Pa)",
-        map: NamedColorMap::Viridis,
-    };
-    let core = PlotView::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("core view");
-    let legacy = Plot::heatmap("shared", ["X", "Y"], &x, &x, field, scale).expect("facade");
+    let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
+    let core = PlotView::heatmap(
+        "shared",
+        HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
+        VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
+        field,
+        scale,
+    )
+    .expect("core view");
+    let legacy = Plot::heatmap(
+        "shared",
+        HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
+        VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
+        field,
+        scale,
+    )
+    .expect("facade");
     let mut backend = HtmlPlotBackend::default();
     let expected = backend.render(&core).expect("shared rendering").to_vec();
     assert_eq!(backend.render(&legacy).expect("facade rendering"), expected);

@@ -4,6 +4,23 @@ use core::cmp::Ordering;
 
 use super::ScatterDomain;
 
+#[cfg(feature = "std")]
+use aequitas::systems::si::{quantities::Angle, units::Radian};
+
+/// Yaw about the display vertical axis. Distinct from [`Pitch`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Yaw<T> {
+    /// Angle, stored by aequitas in radians.
+    pub angle: T,
+}
+
+/// Pitch in the upright hemisphere. Distinct from [`Yaw`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pitch<T> {
+    /// Angle, stored by aequitas in radians.
+    pub angle: T,
+}
+
 /// A finite scatter marker projected into top-left-origin display pixels.
 ///
 /// Depth increases toward the viewer. The original point index breaks
@@ -114,20 +131,31 @@ impl ScatterCamera {
         })
     }
 
-    /// Construct from finite angles in radians using the standard library.
+    /// Construct from finite angles using the standard library.
     ///
-    /// Pitch is restricted to the upright hemisphere. Yaw may be any
-    /// finite angle. The trigonometric evaluation is once per camera,
-    /// not once per point.
+    /// The stored angle is read in radians with [`Angle::in_unit`]. Pitch is
+    /// restricted to the upright hemisphere. Yaw may be any finite angle.
+    /// Trigonometry runs once per camera, not once per point.
+    ///
+    /// ```compile_fail,E0308
+    /// use aequitas::systems::si::quantities::Angle;
+    /// use aequitas::systems::si::units::Radian;
+    /// use iris::plot::{Pitch, ScatterCamera, Yaw};
+    /// let yaw = Yaw { angle: Angle::from_unit::<Radian>(0.0) };
+    /// let pitch = Pitch { angle: Angle::from_unit::<Radian>(0.0) };
+    /// let _ = ScatterCamera::from_angles(pitch, yaw, [0.0, 0.0], 1.0);
+    /// ```
     #[cfg(feature = "std")]
     #[must_use]
     pub fn from_angles(
-        yaw: f64,
-        pitch: f64,
+        yaw: Yaw<Angle>,
+        pitch: Pitch<Angle>,
         center: [f64; 2],
         pixels_per_unit: f64,
     ) -> Option<Self> {
         use core::f64::consts::FRAC_PI_2;
+        let yaw = yaw.angle.in_unit::<Radian>();
+        let pitch = pitch.angle.in_unit::<Radian>();
         if !yaw.is_finite() || !(-FRAC_PI_2..=FRAC_PI_2).contains(&pitch) {
             return None;
         }

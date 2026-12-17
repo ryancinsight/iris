@@ -1,14 +1,31 @@
 //! Analytic painted-scene and shared color regressions.
 
+use aequitas::systems::si::{
+    dimensions::Pressure,
+    units::{One, Pascal},
+};
 use iris::{
     color::{NamedColorMap, Rgba, map::Viridis},
-    plot::{ColorScale, MarkerStyle, PlotRange, PlotView, ScatterCamera, ScatterScene},
+    plot::{
+        AbscissaLabel, ColorScale, MarkerStyle, OrdinateLabel, PlotRange, PlotView, ScatterCamera,
+        ScatterScene, ScatterX, ScatterY, ScatterZ,
+    },
 };
 
-const SCALE: ColorScale<'_> = ColorScale {
-    label: "Pressure (Pa)",
-    map: NamedColorMap::Viridis,
-};
+const SCALE: ColorScale<'_> =
+    ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
+
+fn scatter<'a>(title: &'a str, points: &'a [[f64; 3]], style: MarkerStyle<'a>) -> PlotView<'a> {
+    PlotView::scatter(
+        title,
+        ScatterX::<One>::new("X"),
+        ScatterY::<One>::new("Y"),
+        ScatterZ::<One>::new("Z"),
+        points,
+        style,
+    )
+    .expect("view")
+}
 
 fn camera(center: [f64; 2], pixels_per_unit: f64) -> ScatterCamera {
     ScatterCamera::from_sin_cos([0.0, 1.0], [0.0, 1.0], center, pixels_per_unit).expect("camera")
@@ -26,17 +43,15 @@ fn missing_frontmost_color_cannot_hide_a_visible_source_point() {
         [0.0, 0.0, 0.0],
     ];
     let values = [0.0, 1.0, 0.25, f64::NAN, 0.5, 1.0, 0.75];
-    let view = PlotView::scatter(
+    let view = scatter(
         "points",
-        ["X", "Y", "Z"],
         &points,
         MarkerStyle::Scaled {
             values: &values,
             scale: SCALE,
             radius: 4,
         },
-    )
-    .expect("view");
+    );
     let scene = ScatterScene::new(view).expect("scene");
     let cam = camera([50.0; 2], 80.0);
     assert_eq!(scene.radius(), 4);
@@ -65,7 +80,7 @@ fn clip_uses_circle_intersection_and_retains_partial_edge_markers() {
         color: Rgba::new([1.0; 4]).expect("white"),
         radius: 2,
     };
-    let view = PlotView::scatter("point", ["X", "Y", "Z"], &points, style).expect("view");
+    let view = scatter("point", &points, style);
     let scene = ScatterScene::new(view).expect("scene");
     let edge = camera([-1.0, 10.0], 1.0);
     assert_eq!(scene.markers(edge, [20; 2]).count(), 1);
@@ -89,13 +104,13 @@ fn fully_transparent_and_empty_scenes_are_not_selectable() {
         color: Rgba::new([1.0, 1.0, 1.0, 0.0]).expect("transparent"),
         radius: 4,
     };
-    let view = PlotView::scatter("point", ["X", "Y", "Z"], &points, style).expect("view");
+    let view = scatter("point", &points, style);
     let scene = ScatterScene::new(view).expect("scene");
     let cam = camera([10.0; 2], 1.0);
     assert!(scene.color_range().is_none());
     assert_eq!(scene.markers(cam, [20; 2]).count(), 0);
     assert!(scene.hit(cam, [20; 2], [10.0; 2]).is_none());
-    let empty = PlotView::scatter("empty", ["X", "Y", "Z"], &[], style).expect("view");
+    let empty = scatter("empty", &[], style);
     assert_eq!(
         ScatterScene::new(empty)
             .expect("scene")
@@ -103,7 +118,15 @@ fn fully_transparent_and_empty_scenes_are_not_selectable() {
             .count(),
         0
     );
-    assert!(ScatterScene::new(PlotView::lines("line", ["X", "Y"], &[])).is_none());
+    assert!(
+        ScatterScene::new(PlotView::lines(
+            "line",
+            AbscissaLabel::<One>::new("X"),
+            OrdinateLabel::<One>::new("Y"),
+            &[],
+        ))
+        .is_none()
+    );
 }
 
 #[test]

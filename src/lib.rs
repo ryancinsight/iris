@@ -5,7 +5,8 @@
 //! storage providers retain arrays, and format providers retain encoding.
 //!
 //! The crate is `no_std` compatible with an allocator when default features
-//! are disabled.
+//! are disabled. Units and dimensions come from aequitas; iris does not
+//! define its own.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![deny(missing_docs)]

@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.3.0
+
+### Changed
+
+- `iris-viz` 0.3.0 depends on aequitas 0.11.0. An axis unit is an aequitas
+  linear unit (`LinearUnit::SYMBOL`), not a free string. `SeriesView` still
+  accepts plain scalars. `with_axes` accepts an axis only when that unit can
+  read the coordinate or sample, and readback uses `Quantity::in_unit`.
+  `ScalarFieldView` documents C-order indexing (`value_at`, last extent
+  fastest) and can carry axis-aligned `Length` spacing and origin. The origin
+  stays `Length` until aequitas distinguishes a position from a displacement
+  (`TODO(aequitas#212)`).
+- Plot admission records those abbreviations. Heatmap horizontal and vertical
+  axes, line axes, and scatter x/y/z are distinct types, so swapping them
+  does not compile. A scatter domain shares one dimension. Camera yaw and
+  pitch are aequitas `Angle` values, read in radians at the camera boundary.
+  Display kernels still run on borrowed `f64` numbers already expressed in
+  the named unit. Those numbers match the previous raw path when the unit is
+  the one the caller was already using, including identity conversions for
+  coherent SI units.
+- `iris-plot-html` 0.3.0 takes the typed constructors and emits `units` beside
+  quantity names. Coordinate arrays, edges, and color samples are unchanged.
+- `iris-plot-wire` 0.2.0 takes the typed decode constructors. Numeric v1
+  packet bytes are unchanged.
+
+Downstream crates that call `Axis::with_unit`, `PlotView::{lines, heatmap,
+scatter}`, struct-literal `ColorScale`, `ScatterDomain::from_points`, or
+`ScatterCamera::from_angles` with raw radians need this release. In the
+current stack table that is `kwavers` plotting. `metis`, `ritk`, and `CFDrs`
+color and `RenderBackend` imports are unchanged unless they call those
+constructors. This repository does not publish the crates or create a release
+tag.
+
 ## 0.2.4
 
 ### Added

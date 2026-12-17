@@ -1,9 +1,10 @@
 //! Work-count regression for the shared scientific heatmap producer.
 
+use aequitas::systems::si::units::One;
 use core::cell::Cell;
 use iris::{
     color::{ColorMap, Normalized, Rgba, map::Grayscale},
-    plot::{Heatmap, PlotAxis, PlotRange, PlotViewport},
+    plot::{Heatmap, HorizontalAxis, PlotRange, PlotViewport, VerticalAxis},
     view::ScalarFieldView,
 };
 
@@ -20,10 +21,14 @@ impl ColorMap for CountingMap<'_> {
 #[test]
 fn repeated_rows_and_columns_do_not_repeat_palette_evaluations() {
     let values = [0.0, 0.25, 0.5, 0.75, 1.0, f64::NAN];
-    let x = PlotAxis::new(&[1.0, 3.0, 9.0]).expect("x");
-    let y = PlotAxis::new(&[1.0, 3.0]).expect("y");
     let field = ScalarFieldView::new(&values, [2, 3]).expect("field");
-    let heatmap = Heatmap::new(x, y, field, PlotRange::unit()).expect("heatmap");
+    let heatmap = Heatmap::new(
+        HorizontalAxis::new::<_, One>("x", &[1.0, 3.0, 9.0]).expect("x"),
+        VerticalAxis::new::<_, One>("y", &[1.0, 3.0]).expect("y"),
+        field,
+        PlotRange::unit(),
+    )
+    .expect("heatmap");
     let mut frame = [0; 96];
     let mut scratch = [None; 6];
     let calls = Cell::new(0);
