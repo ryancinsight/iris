@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.2.5
+
+### Added
+
+- Axis, series, field, and plot constructors that take an aequitas 0.11.0
+  linear unit. The abbreviation is `LinearUnit::SYMBOL`. Readback uses
+  `Quantity::in_unit`. Display kernels stay on borrowed `f64` already
+  expressed in that unit.
+- `ScalarFieldView` documents C-order indexing (`value_at`, last extent
+  fastest). Optional `FieldGeometry` carries axis-aligned `Length` spacing
+  and origin. Spacing and origin are different types.
+- Distinct horizontal and vertical heatmap axes, line axes, and scatter
+  x/y/z, so those arguments cannot be swapped. A scatter domain shares one
+  dimension. Yaw and pitch can be aequitas `Angle` values, read in radians
+  once per camera.
+
+### Changed
+
+- `iris-viz` depends on aequitas 0.11.0 with default features disabled.
+- The HTML adapter can emit `units` beside quantity names. Coordinate
+  arrays, edges, and color samples are unchanged. The HTML crate version
+  stays 0.2.0; its Iris floor moves to 0.2.5.
+- Published constructors remain: `PlotView::{lines, heatmap, scatter}`,
+  struct-literal `ColorScale`, `Axis::with_unit`, `ScatterDomain::from_points`,
+  and `ScatterCamera::from_angles` with raw radians. Binary transport v1 is
+  unchanged. Wire's minimum Iris 0.2.3 requirement remains unchanged.
+
+Field origin stays `Length` until aequitas distinguishes a position from a
+displacement (`TODO(aequitas#212)`). This repository does not publish the
+crate or create a release tag.
+
 ## 0.2.4
 
 ### Added
