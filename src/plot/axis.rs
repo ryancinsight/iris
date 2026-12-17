@@ -1,4 +1,30 @@
+use aequitas::unit::LinearUnit;
+
 use super::PlotRange;
+
+/// Display axis that stores as [`PlotAxis`].
+pub trait IntoPlotAxis<'a> {
+    /// The validated centers and boundaries.
+    fn into_plot_axis(self) -> PlotAxis<'a>;
+}
+
+impl<'a> IntoPlotAxis<'a> for PlotAxis<'a> {
+    fn into_plot_axis(self) -> PlotAxis<'a> {
+        self
+    }
+}
+
+impl<'a> IntoPlotAxis<'a> for HorizontalAxis<'a> {
+    fn into_plot_axis(self) -> PlotAxis<'a> {
+        self.axis()
+    }
+}
+
+impl<'a> IntoPlotAxis<'a> for VerticalAxis<'a> {
+    fn into_plot_axis(self) -> PlotAxis<'a> {
+        self.axis()
+    }
+}
 
 /// A validated, borrowed axis of strictly increasing finite cell centers.
 ///
@@ -107,5 +133,135 @@ impl<'a> PlotAxis<'a> {
             }
         }
         Some(lower)
+    }
+}
+
+/// Validated horizontal display axis and the aequitas unit of its centers.
+///
+/// Centers are already expressed in `U`. The renderer keeps the borrowed
+/// `f64` slice; `U::SYMBOL` is recorded at construction and is not a free string.
+/// Distinct from [`VerticalAxis`], so the two axes cannot be swapped.
+#[derive(Debug, Clone, Copy)]
+pub struct HorizontalAxis<'a> {
+    label: &'a str,
+    symbol: &'static str,
+    axis: PlotAxis<'a>,
+}
+
+impl<'a> HorizontalAxis<'a> {
+    /// Validate centers and record `U::SYMBOL`.
+    ///
+    /// Returns `None` for an empty, nonfinite, nonincreasing or unrepresentable
+    /// axis.
+    #[must_use]
+    pub fn new<D, U>(label: &'a str, centers: &'a [f64]) -> Option<Self>
+    where
+        U: LinearUnit<D>,
+    {
+        Some(Self {
+            label,
+            symbol: <U as LinearUnit<D>>::SYMBOL,
+            axis: PlotAxis::new(centers)?,
+        })
+    }
+
+    /// Quantity name, without the unit abbreviation.
+    #[must_use]
+    pub const fn label(self) -> &'a str {
+        self.label
+    }
+
+    /// Abbreviation captured from `U::SYMBOL`.
+    #[must_use]
+    pub const fn symbol(self) -> &'static str {
+        self.symbol
+    }
+
+    /// Display centers in the unit named at construction.
+    #[must_use]
+    pub const fn axis(self) -> PlotAxis<'a> {
+        self.axis
+    }
+
+    /// Borrow the display centers.
+    #[must_use]
+    pub const fn centers(self) -> &'a [f64] {
+        self.axis.centers()
+    }
+
+    /// Validate centers for the published slice constructor.
+    ///
+    /// The abbreviation is empty: that constructor names the axis with one
+    /// free string and does not carry an aequitas unit.
+    pub(crate) fn from_display(label: &'a str, centers: &'a [f64]) -> Option<Self> {
+        Some(Self {
+            label,
+            symbol: "",
+            axis: PlotAxis::new(centers)?,
+        })
+    }
+}
+
+/// Validated vertical display axis and the aequitas unit of its centers.
+///
+/// Distinct from [`HorizontalAxis`], so the two axes cannot be swapped.
+#[derive(Debug, Clone, Copy)]
+pub struct VerticalAxis<'a> {
+    label: &'a str,
+    symbol: &'static str,
+    axis: PlotAxis<'a>,
+}
+
+impl<'a> VerticalAxis<'a> {
+    /// Validate centers and record `U::SYMBOL`.
+    ///
+    /// Returns `None` for an empty, nonfinite, nonincreasing or unrepresentable
+    /// axis.
+    #[must_use]
+    pub fn new<D, U>(label: &'a str, centers: &'a [f64]) -> Option<Self>
+    where
+        U: LinearUnit<D>,
+    {
+        Some(Self {
+            label,
+            symbol: <U as LinearUnit<D>>::SYMBOL,
+            axis: PlotAxis::new(centers)?,
+        })
+    }
+
+    /// Quantity name, without the unit abbreviation.
+    #[must_use]
+    pub const fn label(self) -> &'a str {
+        self.label
+    }
+
+    /// Abbreviation captured from `U::SYMBOL`.
+    #[must_use]
+    pub const fn symbol(self) -> &'static str {
+        self.symbol
+    }
+
+    /// Display centers in the unit named at construction.
+    #[must_use]
+    pub const fn axis(self) -> PlotAxis<'a> {
+        self.axis
+    }
+
+    /// Borrow the display centers.
+    #[must_use]
+    pub const fn centers(self) -> &'a [f64] {
+        self.axis.centers()
+    }
+
+    /// Validate centers for the published slice constructor.
+    ///
+    /// The abbreviation is empty: that constructor names the axis with one
+    /// free string and does not carry an aequitas unit.
+    pub(crate) fn from_display(label: &'a str, centers: &'a [f64]) -> Option<Self> {
+        Some(Self {
+            label,
+            symbol: "",
+            axis: PlotAxis::new(centers)?,
+        })
     }
 }

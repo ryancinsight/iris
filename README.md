@@ -27,7 +27,7 @@ Iris owns:
 - validated normalized color and built-in color-map laws;
 - const-generic, allocation-free lookup tables;
 - borrowed const-rank scalar-field and paired-series views;
-- borrow-or-own axis metadata;
+- borrow-or-own axis metadata, with physical units taken from aequitas;
 - a GAT render seam that can lend backend-owned frame storage.
 
 Iris does not own:

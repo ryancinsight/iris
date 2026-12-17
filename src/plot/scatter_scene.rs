@@ -68,7 +68,7 @@ impl<'a> ScatterScene<'a> {
         Some(Self {
             points,
             paint,
-            domain: ScatterDomain::from_points(points)
+            domain: ScatterDomain::from_admitted_points(points)
                 .unwrap_or_else(|| ScatterDomain::from_ranges([PlotRange::unit(); 3])),
             radius,
         })

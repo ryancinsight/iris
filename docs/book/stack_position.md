@@ -16,14 +16,13 @@ file-format encoding. Those stay with their respective providers.
 ## Where Iris Sits
 
 ```text
-eunomia ──► aequitas ──► ... domain solvers and applications ...
+eunomia ──► aequitas ──► iris (visualization contracts)
+                │
+                └── domain solvers and applications
+                        borrow results into iris views
                                │
                                ▼
-                            iris (visualization contracts)
-                               │
-                               ▼
-                        domain solver or application
-                        (provides or selects rendering backend + output format)
+                        renderer or encoder the caller selects
 ```
 
 Domain solvers and applications depend on Iris for the visualization vocabulary
@@ -73,4 +72,6 @@ All import paths remain `use iris::…` unchanged.
 | `serde` | no | Derive `Serialize`/`Deserialize` for `NamedColorMap` |
 
 Iris is `no_std`-compatible with an allocator when `default-features = false`.
-`IrisError` implements `core::error::Error` in both configurations.
+`IrisError` implements `core::error::Error` in both configurations. The crate
+depends on aequitas 0.11.0, also with default features disabled, for linear
+units and quantities. It does not depend on a solver.

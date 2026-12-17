@@ -74,10 +74,17 @@ fn scalar_field_accepts_empty_zero_extent_and_preserves_storage() {
 
 #[test]
 fn axis_metadata_can_borrow_or_own() {
-    let borrowed = Axis::with_unit("time", "s");
+    let borrowed = Axis::<aequitas::systems::si::units::Second>::of("time");
     let owned = Axis::unitless(String::from("iteration"));
     assert_eq!(borrowed.label(), "time");
-    assert_eq!(borrowed.unit(), Some("s"));
+    assert_eq!(
+        borrowed.unit(),
+        Some(
+            <aequitas::systems::si::units::Second as aequitas::unit::LinearUnit<
+                aequitas::systems::si::dimensions::Time,
+            >>::SYMBOL,
+        )
+    );
     assert_eq!(owned.label(), "iteration");
     assert_eq!(owned.unit(), None);
 }

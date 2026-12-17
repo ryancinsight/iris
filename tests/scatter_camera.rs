@@ -1,9 +1,13 @@
 //! Analytic scatter camera and painted-marker selection fixtures.
 
-use iris::plot::{ProjectedMarker, ScatterCamera, ScatterDomain, frontmost_marker};
+use aequitas::systems::si::{
+    quantities::Angle,
+    units::{One, Radian},
+};
+use iris::plot::{Pitch, ProjectedMarker, ScatterCamera, ScatterDomain, Yaw, frontmost_marker};
 
 fn domain() -> ScatterDomain {
-    ScatterDomain::from_points(&[[-1.0; 3], [1.0; 3]]).expect("cube")
+    ScatterDomain::from_display_points::<_, One>(&[[-1.0; 3], [1.0; 3]]).expect("cube")
 }
 
 #[test]
@@ -27,7 +31,8 @@ fn cardinal_camera_rotations_preserve_pixel_orientation_and_depth() {
 
 #[test]
 fn camera_reuses_aspect_preserving_domain_and_rejects_bad_inputs() {
-    let domain = ScatterDomain::from_points(&[[0.0; 3], [8.0, 4.0, 2.0]]).expect("domain");
+    let domain =
+        ScatterDomain::from_display_points::<_, One>(&[[0.0; 3], [8.0, 4.0, 2.0]]).expect("domain");
     let camera =
         ScatterCamera::from_sin_cos([0.0, 1.0], [0.0, 1.0], [50.0, 40.0], 80.0).expect("camera");
     let point = camera.project(domain, 3, [8.0, 4.0, 2.0]).expect("point");
@@ -88,11 +93,33 @@ fn depth_ties_and_large_pixel_radii_are_range_safe() {
 #[cfg(feature = "std")]
 #[test]
 fn angle_constructor_matches_exact_zero_angle_basis() {
-    let a = ScatterCamera::from_angles(0.0, 0.0, [50.0; 2], 80.0).expect("angles");
+    let a = ScatterCamera::from_angle_quantities(
+        Yaw {
+            angle: Angle::from_unit::<Radian>(0.0),
+        },
+        Pitch {
+            angle: Angle::from_unit::<Radian>(0.0),
+        },
+        [50.0; 2],
+        80.0,
+    )
+    .expect("angles");
     let b = ScatterCamera::from_sin_cos([0.0, 1.0], [0.0, 1.0], [50.0; 2], 80.0).expect("basis");
     assert_eq!(
         a.project(domain(), 0, [1.0; 3]),
         b.project(domain(), 0, [1.0; 3])
     );
-    assert!(ScatterCamera::from_angles(0.0, core::f64::consts::PI, [0.0; 2], 1.0).is_none());
+    assert!(
+        ScatterCamera::from_angle_quantities(
+            Yaw {
+                angle: Angle::from_unit::<Radian>(0.0),
+            },
+            Pitch {
+                angle: Angle::from_unit::<Radian>(core::f64::consts::PI),
+            },
+            [0.0; 2],
+            1.0,
+        )
+        .is_none()
+    );
 }

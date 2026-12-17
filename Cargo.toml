@@ -33,6 +33,8 @@ std = []
 serde = ["dep:serde"]
 
 [dependencies]
+# Units and dimensions. Default features stay off so `no_std` + alloc still builds.
+aequitas = { version = "0.11.0", default-features = false }
 serde = { version = "1.0", default-features = false, features = ["derive"], optional = true }
 
 [dev-dependencies]

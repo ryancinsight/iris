@@ -1,3 +1,6 @@
+use aequitas::quantity::Quantity;
+use aequitas::unit::LinearUnit;
+
 use super::PlotRange;
 
 /// Three-dimensional display domain with physical aspect-ratio preservation.
@@ -10,16 +13,79 @@ pub struct ScatterDomain {
     relative_spans: [f64; 3],
 }
 
+fn admit_unit<D, U: LinearUnit<D>>() {}
+
 impl ScatterDomain {
     /// Reduce finite points in a single pass without copying the input.
+    ///
+    /// This is the published constructor. It does not name a unit.
+    /// [`Self::from_display_points`] and [`Self::from_quantities`] do.
     ///
     /// Returns `None` when no complete finite point is present.
     #[must_use]
     pub fn from_points(points: &[[f64; 3]]) -> Option<Self> {
+        Self::reduce(points.iter().copied())
+    }
+
+    /// Reduce display coordinates already expressed in one linear unit.
+    ///
+    /// `U` is a witness that the three components share a dimension. The
+    /// arithmetic is the caller's numbers; it does not convert them. Use
+    /// [`Self::from_quantities`] when the points are still quantities.
+    ///
+    /// Returns `None` when no complete finite point is present.
+    #[must_use]
+    pub fn from_display_points<D, U>(points: &[[f64; 3]]) -> Option<Self>
+    where
+        U: LinearUnit<D>,
+    {
+        admit_unit::<D, U>();
+        Self::reduce(points.iter().copied())
+    }
+
+    /// Reduce quantity triples that share one dimension, in unit `U`.
+    ///
+    /// Bounds are `in_unit::<U>()`. Relative spans match
+    /// [`Self::from_display_points`] on those converted numbers. A component
+    /// of a different dimension does not type-check.
+    ///
+    /// ```compile_fail,E0308
+    /// use aequitas::systems::si::quantities::{Length, Pressure};
+    /// use aequitas::systems::si::units::{Meter, Pascal};
+    /// use iris::plot::ScatterDomain;
+    /// let point = [
+    ///     Length::from_unit::<Meter>(1.0),
+    ///     Length::from_unit::<Meter>(2.0),
+    ///     Pressure::from_unit::<Pascal>(3.0),
+    /// ];
+    /// let _ = ScatterDomain::from_quantities::<_, Meter>(&[point]);
+    /// ```
+    #[must_use]
+    pub fn from_quantities<D, U>(points: &[[Quantity<f64, D>; 3]]) -> Option<Self>
+    where
+        U: LinearUnit<D>,
+    {
+        Self::reduce(
+            points
+                .iter()
+                .copied()
+                .map(|point| point.map(|component| component.in_unit::<U>())),
+        )
+    }
+
+    /// Reduce points from a plot that already required one shared unit.
+    ///
+    /// Renderers call this after [`super::PlotView::scatter_with_unit`]. The numbers
+    /// match [`Self::from_display_points`] for every unit witness.
+    #[must_use]
+    pub fn from_admitted_points(points: &[[f64; 3]]) -> Option<Self> {
+        Self::reduce(points.iter().copied())
+    }
+
+    fn reduce(points: impl IntoIterator<Item = [f64; 3]>) -> Option<Self> {
         let mut points = points
-            .iter()
-            .copied()
-            .filter(|point| point.iter().all(|v| v.is_finite()));
+            .into_iter()
+            .filter(|point| point.iter().all(|value| value.is_finite()));
         let first = points.next()?;
         let (min, max) = points.fold((first, first), |(lo, hi), point| {
             (
