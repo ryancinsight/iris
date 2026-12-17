@@ -46,16 +46,13 @@ enum Payload<'a> {
 
 impl<'a> From<&PlotView<'a>> for PlotPayload<'a> {
     fn from(plot: &PlotView<'a>) -> Self {
+        let units = plot.axis_units();
         let data = match plot.kind() {
-            PlotKind::Lines {
-                labels,
-                units,
-                series,
-            } => {
+            PlotKind::Lines { labels, series } => {
                 let [x, y] = LineDomain::from_series(series).ranges();
                 Payload::Lines {
                     labels,
-                    units,
+                    units: [units[0], units[1]],
                     series: Series(series),
                     x_bounds: x.bounds(),
                     y_bounds: y.bounds(),
@@ -63,24 +60,22 @@ impl<'a> From<&PlotView<'a>> for PlotPayload<'a> {
             }
             PlotKind::Heatmap {
                 labels,
-                units,
                 x,
                 y,
                 field,
                 scale,
             } => Payload::Heatmap {
                 labels,
-                units,
+                units: [units[0], units[1]],
                 x: x.centers(),
                 y: y.centers(),
-                x_edges: Edges(x.axis()),
-                y_edges: Edges(y.axis()),
+                x_edges: Edges(x),
+                y_edges: Edges(y),
                 values: field.as_slice(),
-                scale: Scale::new(scale, field.as_slice()),
+                scale: Scale::new(scale, plot.scale_unit(), field.as_slice()),
             },
             PlotKind::Scatter {
                 labels,
-                units,
                 points,
                 style,
             } => {
@@ -88,7 +83,7 @@ impl<'a> From<&PlotView<'a>> for PlotPayload<'a> {
                     .unwrap_or_else(|| ScatterDomain::from_ranges([PlotRange::unit(); 3]));
                 Payload::Scatter {
                     labels,
-                    units,
+                    units: [units[0], units[1], units[2]],
                     points,
                     markers: style.into(),
                     bounds: domain.bounds(),
@@ -151,10 +146,10 @@ struct Scale<'a> {
 }
 
 impl<'a> Scale<'a> {
-    fn new(scale: ColorScale<'a>, values: &[f64]) -> Self {
+    fn new(scale: ColorScale<'a>, unit: Option<&'static str>, values: &[f64]) -> Self {
         Self {
             label: scale.label,
-            unit: scale.unit(),
+            unit,
             bounds: extent(values.iter().copied()).bounds(),
             colors: (u8::MIN..=u8::MAX)
                 .map(|channel| scale.map.sample(Normalized::from_u8(channel)).to_rgba8())
@@ -190,7 +185,7 @@ impl<'a> From<MarkerStyle<'a>> for Markers<'a> {
                 radius,
             } => Self::Scaled {
                 values,
-                scale: Scale::new(scale, values),
+                scale: Scale::new(scale, None, values),
                 radius,
             },
         }

@@ -21,6 +21,7 @@ pub struct Unitless;
 pub struct Axis<'a, U = Unitless> {
     label: Cow<'a, str>,
     symbol: Option<&'static str>,
+    custom: Option<Cow<'a, str>>,
     unit: PhantomData<fn() -> U>,
 }
 
@@ -31,6 +32,21 @@ impl<'a> Axis<'a, Unitless> {
         Self {
             label: label.into(),
             symbol: None,
+            custom: None,
+            unit: PhantomData,
+        }
+    }
+
+    /// Construct an axis with an explicit display unit.
+    ///
+    /// This is the published free-string constructor. [`Axis::of`] records
+    /// `U::SYMBOL` instead, so a label and a unit abbreviation are not both strings.
+    #[must_use]
+    pub fn with_unit(label: impl Into<Cow<'a, str>>, unit: impl Into<Cow<'a, str>>) -> Self {
+        Self {
+            label: label.into(),
+            symbol: None,
+            custom: Some(unit.into()),
             unit: PhantomData,
         }
     }
@@ -38,11 +54,6 @@ impl<'a> Axis<'a, Unitless> {
 
 impl<'a, U> Axis<'a, U> {
     /// Construct an axis whose abbreviation is `U::SYMBOL`.
-    ///
-    /// ```compile_fail,E0599
-    /// use iris::view::Axis;
-    /// let _ = Axis::with_unit("Depth", "mm");
-    /// ```
     #[must_use]
     pub fn of<D>(label: impl Into<Cow<'a, str>>) -> Self
     where
@@ -51,16 +62,21 @@ impl<'a, U> Axis<'a, U> {
         Self {
             label: label.into(),
             symbol: Some(<U as LinearUnit<D>>::SYMBOL),
+            custom: None,
             unit: PhantomData,
         }
     }
 }
 
 impl<U> Axis<'_, U> {
-    /// Abbreviation captured from aequitas, if this axis has a physical unit.
+    /// Display unit: `U::SYMBOL`, or the string passed to [`Self::with_unit`].
     #[must_use]
-    pub const fn unit(&self) -> Option<&'static str> {
-        self.symbol
+    pub fn unit(&self) -> Option<&str> {
+        if let Some(symbol) = self.symbol {
+            Some(symbol)
+        } else {
+            self.custom.as_deref()
+        }
     }
 
     /// Abbreviation captured from aequitas.

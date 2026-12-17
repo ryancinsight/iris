@@ -90,7 +90,18 @@ impl IndexFactor for f64 {
 
 impl IndexFactor for f32 {
     fn from_index(index: usize) -> Option<Self> {
-        u16::try_from(index).ok().map(Self::from)
+        // Every integer in `0..=2^24` is an exact `f32`. `u16::MAX` is smaller
+        // than that range, so the conversion is not limited to 16 bits.
+        const MAX_EXACT: u32 = 1 << 24;
+        let index = u32::try_from(index).ok()?;
+        if index > MAX_EXACT {
+            return None;
+        }
+        #[allow(
+            clippy::cast_precision_loss,
+            reason = "index is at most 2^24, and every such integer is an exact f32"
+        )]
+        Some(index as Self)
     }
 }
 
@@ -107,7 +118,8 @@ impl<const D: usize> FieldGeometry<f64, D> {
 impl<const D: usize> FieldGeometry<f32, D> {
     /// Physical coordinate of `index`: `origin + spacing * index` per axis.
     ///
-    /// Indices above `u16::MAX` return `None`. Smaller indices convert exactly.
+    /// Indices above `2^24` return `None`. Every smaller index converts exactly,
+    /// including indices above `u16::MAX`.
     #[must_use]
     pub fn coordinate(&self, index: [usize; D]) -> Option<[Length<f32>; D]> {
         project(self, index)

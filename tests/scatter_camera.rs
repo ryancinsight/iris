@@ -93,7 +93,7 @@ fn depth_ties_and_large_pixel_radii_are_range_safe() {
 #[cfg(feature = "std")]
 #[test]
 fn angle_constructor_matches_exact_zero_angle_basis() {
-    let a = ScatterCamera::from_angles(
+    let a = ScatterCamera::from_angle_quantities(
         Yaw {
             angle: Angle::from_unit::<Radian>(0.0),
         },
@@ -110,7 +110,7 @@ fn angle_constructor_matches_exact_zero_angle_basis() {
         b.project(domain(), 0, [1.0; 3])
     );
     assert!(
-        ScatterCamera::from_angles(
+        ScatterCamera::from_angle_quantities(
             Yaw {
                 angle: Angle::from_unit::<Radian>(0.0),
             },

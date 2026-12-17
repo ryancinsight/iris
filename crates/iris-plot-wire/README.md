@@ -7,13 +7,12 @@ The initial 0.1.0 release is intended for native and WASM consumer leaves;
 registry availability must be confirmed separately from repository merges.
 
 ```toml
-iris = { package = "iris-viz", version = "0.3.0", default-features = false }
-iris-plot-wire = "0.2.0"
+iris = { package = "iris-viz", version = "0.2.3", default-features = false }
+iris-plot-wire = "0.1.0"
 ```
 
 The format version is independent of the crate version. All v1 packet bytes
-remain unchanged. Decode constructors now name the aequitas unit of the
-decoded `f64` values; the numeric envelope does not carry that unit.
+remain unchanged by the initial release.
 
 ## Heatmap packet version 1
 

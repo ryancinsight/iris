@@ -39,7 +39,7 @@ fn lines_retain_samples_labels_and_track_missing_values() {
     let samples = tracing::info_span!("arrange").in_scope(|| [2.0, f64::NAN, -3.0]);
     let name = "A </script><script>unexpected</script>";
     let views = [SeriesView::new(name, &[0.5, 1.0, 2.0], &samples).expect("paired series")];
-    let plot = Plot::lines(
+    let plot = Plot::lines_with_units(
         name,
         AbscissaLabel::<Second>::new("Time"),
         OrdinateLabel::<Pascal>::new::<Pressure>("Pressure"),
@@ -82,7 +82,7 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
     let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
     let mut renderer = HtmlPlotBackend::default();
     let (parsed, shape_failure, axis_failure) = tracing::info_span!("act").in_scope(|| {
-        let plot = Plot::heatmap(
+        let plot = Plot::heatmap_with_axes(
             "slice",
             HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
             VerticalAxis::new::<_, Meter>("Y", &y).expect("y"),
@@ -93,7 +93,7 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
         let (_, parsed) = encoded(renderer.render(&plot).expect("rendered plot"));
         (
             parsed,
-            Plot::heatmap(
+            Plot::heatmap_with_axes(
                 "slice",
                 HorizontalAxis::new::<_, Meter>("X", &y).expect("x"),
                 VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
@@ -138,7 +138,7 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
     };
     let mut renderer = HtmlPlotBackend::default();
     let (first, second, missing_value) = tracing::info_span!("act").in_scope(|| {
-        let colored = Plot::scatter(
+        let colored = Plot::scatter_with_unit(
             "colored",
             ScatterX::<One>::new("x"),
             ScatterY::<One>::new("y"),
@@ -152,7 +152,7 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
             color: Rgba::new([1.0, 0.0, 0.0, 1.0]).expect("red"),
             radius: 4,
         };
-        let plain = Plot::scatter(
+        let plain = Plot::scatter_with_unit(
             "plain",
             ScatterX::<One>::new("x"),
             ScatterY::<One>::new("y"),
@@ -162,7 +162,7 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
         )
         .expect("valid markers");
         let second = encoded(renderer.render(&plain).expect("plain plot")).1;
-        let missing = Plot::scatter(
+        let missing = Plot::scatter_with_unit(
             "bad",
             ScatterX::<One>::new("x"),
             ScatterY::<One>::new("y"),
@@ -195,7 +195,7 @@ fn corrected_viridis_browser_pixels_match_reference() {
     let field = ScalarFieldView::new(&values, [2, 2]).expect("field");
     let axis = [0.0, 1.0];
     let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
-    let plot = Plot::heatmap(
+    let plot = Plot::heatmap_with_axes(
         "reference",
         HorizontalAxis::new::<_, Meter>("X", &axis).expect("x"),
         VerticalAxis::new::<_, Meter>("Y", &axis).expect("y"),
@@ -224,7 +224,7 @@ fn core_plot_view_and_compatibility_facade_render_identical_documents() {
     let values = [0.0, 0.5, f64::NAN, 1.0];
     let field = ScalarFieldView::new(&values, [2, 2]).expect("field");
     let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
-    let core = PlotView::heatmap(
+    let core = PlotView::heatmap_with_axes(
         "shared",
         HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
         VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
@@ -232,7 +232,7 @@ fn core_plot_view_and_compatibility_facade_render_identical_documents() {
         scale,
     )
     .expect("core view");
-    let legacy = Plot::heatmap(
+    let legacy = Plot::heatmap_with_axes(
         "shared",
         HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
         VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),

@@ -2,7 +2,7 @@
 
 use crate::{color::ColorMap, view::ScalarFieldView};
 
-use super::{HorizontalAxis, PlotAxis, PlotRange, PlotViewport, VerticalAxis};
+use super::{IntoPlotAxis, PlotAxis, PlotRange, PlotViewport};
 
 /// The source cell beneath a viewport coordinate.
 ///
@@ -42,14 +42,18 @@ impl<'a> Heatmap<'a> {
     /// Returns `None` when the field extents do not match the axes.
     /// The explicit color range remains fixed across viewport changes.
     #[must_use]
-    pub fn new(
-        horizontal: HorizontalAxis<'a>,
-        vertical: VerticalAxis<'a>,
+    pub fn new<X, Y>(
+        horizontal: X,
+        vertical: Y,
         field: ScalarFieldView<'a, f64, 2>,
         color_range: PlotRange,
-    ) -> Option<Self> {
-        let x = horizontal.axis();
-        let y = vertical.axis();
+    ) -> Option<Self>
+    where
+        X: IntoPlotAxis<'a>,
+        Y: IntoPlotAxis<'a>,
+    {
+        let x = horizontal.into_plot_axis();
+        let y = vertical.into_plot_axis();
         if field.extents() != &[y.centers().len(), x.centers().len()] {
             return None;
         }

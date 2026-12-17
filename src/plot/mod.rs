@@ -11,11 +11,13 @@ mod scatter;
 mod scatter_scene;
 mod ticks;
 mod viewport;
-pub use axis::{HorizontalAxis, PlotAxis, VerticalAxis};
+pub use axis::{HorizontalAxis, IntoPlotAxis, PlotAxis, VerticalAxis};
 pub use camera::{Pitch, ProjectedMarker, ScatterCamera, Yaw, frontmost_marker};
 pub use heatmap::{Heatmap, HeatmapSample};
 pub use lines::{LineDomain, LineHit, LineSegment};
-pub use model::{ColorScale, MarkerStyle, PlotDataError, PlotKind, PlotView};
+pub use model::{
+    ColorLegend, ColorScale, MarkerStyle, MeasuredColorScale, PlotDataError, PlotKind, PlotView,
+};
 pub use range::PlotRange;
 pub use roles::{AbscissaLabel, OrdinateLabel, ScatterX, ScatterY, ScatterZ};
 pub use scatter::ScatterDomain;

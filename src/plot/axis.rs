@@ -2,6 +2,30 @@ use aequitas::unit::LinearUnit;
 
 use super::PlotRange;
 
+/// Display axis that stores as [`PlotAxis`].
+pub trait IntoPlotAxis<'a> {
+    /// The validated centers and boundaries.
+    fn into_plot_axis(self) -> PlotAxis<'a>;
+}
+
+impl<'a> IntoPlotAxis<'a> for PlotAxis<'a> {
+    fn into_plot_axis(self) -> PlotAxis<'a> {
+        self
+    }
+}
+
+impl<'a> IntoPlotAxis<'a> for HorizontalAxis<'a> {
+    fn into_plot_axis(self) -> PlotAxis<'a> {
+        self.axis()
+    }
+}
+
+impl<'a> IntoPlotAxis<'a> for VerticalAxis<'a> {
+    fn into_plot_axis(self) -> PlotAxis<'a> {
+        self.axis()
+    }
+}
+
 /// A validated, borrowed axis of strictly increasing finite cell centers.
 ///
 /// Display cell boundaries are inferred from adjacent center midpoints.
@@ -164,6 +188,18 @@ impl<'a> HorizontalAxis<'a> {
     pub const fn centers(self) -> &'a [f64] {
         self.axis.centers()
     }
+
+    /// Validate centers for the published slice constructor.
+    ///
+    /// The abbreviation is empty: that constructor names the axis with one
+    /// free string and does not carry an aequitas unit.
+    pub(crate) fn from_display(label: &'a str, centers: &'a [f64]) -> Option<Self> {
+        Some(Self {
+            label,
+            symbol: "",
+            axis: PlotAxis::new(centers)?,
+        })
+    }
 }
 
 /// Validated vertical display axis and the aequitas unit of its centers.
@@ -215,5 +251,17 @@ impl<'a> VerticalAxis<'a> {
     #[must_use]
     pub const fn centers(self) -> &'a [f64] {
         self.axis.centers()
+    }
+
+    /// Validate centers for the published slice constructor.
+    ///
+    /// The abbreviation is empty: that constructor names the axis with one
+    /// free string and does not carry an aequitas unit.
+    pub(crate) fn from_display(label: &'a str, centers: &'a [f64]) -> Option<Self> {
+        Some(Self {
+            label,
+            symbol: "",
+            axis: PlotAxis::new(centers)?,
+        })
     }
 }

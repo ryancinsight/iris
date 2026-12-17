@@ -1,22 +1,17 @@
 //! Independent wire-format and scientific rendering regressions.
 
-use aequitas::systems::si::{
-    dimensions::Pressure,
-    units::{One, Pascal},
-};
 use consus_core::ParseBudget;
 use iris::{
     color::{NamedColorMap, map::Viridis},
-    plot::{
-        AbscissaLabel, ColorScale, Heatmap, HorizontalAxis, OrdinateLabel, PlotDataError, PlotKind,
-        PlotRange, PlotView, PlotViewport, VerticalAxis,
-    },
+    plot::{ColorScale, Heatmap, PlotDataError, PlotKind, PlotRange, PlotView, PlotViewport},
     view::ScalarFieldView,
 };
 use iris_plot_wire::{HeatmapEncoder, HeatmapPacket, WireError};
 
-const SCALE: ColorScale<'_> =
-    ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
+const SCALE: ColorScale<'_> = ColorScale {
+    label: "Pressure (Pa)",
+    map: NamedColorMap::Viridis,
+};
 const X: [f64; 3] = [1.0, 3.0, 9.0];
 const Y: [f64; 2] = [1.0, 3.0];
 const BITS: [u64; 6] = [
@@ -44,8 +39,9 @@ const REFERENCE: [u8; 104] = [
 fn plot(values: &[f64; 6]) -> PlotView<'_> {
     PlotView::heatmap(
         "slice",
-        HorizontalAxis::new::<_, One>("X", &X).expect("x"),
-        VerticalAxis::new::<_, One>("Y", &Y).expect("y"),
+        ["X (m)", "Y (m)"],
+        &X,
+        &Y,
         ScalarFieldView::new(values, [2, 3]).expect("field"),
         SCALE,
     )
@@ -65,7 +61,7 @@ fn independently_encoded_packet_preserves_all_binary64_bits() {
     assert_eq!(packet.scalar_count(), 11);
     let mut storage = [0.0; 11];
     let view = packet
-        .decode_into::<_, One, _, One>(&mut storage, "slice", ["X (m)", "Y (m)"], SCALE)
+        .decode_into(&mut storage, "slice", ["X (m)", "Y (m)"], SCALE)
         .expect("decoded plot");
     let PlotKind::Heatmap { x, y, field, .. } = view.kind() else {
         panic!("heatmap");
@@ -111,7 +107,7 @@ fn wrong_buffer_sizes_do_not_modify_caller_storage() {
     let mut storage = [17.0; 10];
     assert_eq!(
         packet
-            .decode_into::<_, One, _, One>(&mut storage, "slice", ["X", "Y"], SCALE)
+            .decode_into(&mut storage, "slice", ["X", "Y"], SCALE)
             .expect_err("short storage"),
         WireError::LengthMismatch {
             expected: 11,
@@ -159,16 +155,8 @@ fn admission_rejects_truncation_trailing_bytes_budget_and_invalid_dimensions() {
         WireError::SizeOverflow
     );
     assert_eq!(
-        HeatmapEncoder::new(
-            PlotView::lines(
-                "line",
-                AbscissaLabel::<One>::new("X"),
-                OrdinateLabel::<One>::new("Y"),
-                &[],
-            ),
-            BUDGET,
-        )
-        .expect_err("not heatmap"),
+        HeatmapEncoder::new(PlotView::lines("line", ["X", "Y"], &[]), BUDGET)
+            .expect_err("not heatmap"),
         WireError::NotHeatmap
     );
 }
@@ -182,13 +170,13 @@ fn decoded_axis_validation_remains_owned_by_iris() {
     let mut storage = [0.0; 11];
     assert_eq!(
         packet
-            .decode_into::<_, One, _, One>(&mut storage, "slice", ["X", "Y"], SCALE)
+            .decode_into(&mut storage, "slice", ["X", "Y"], SCALE)
             .expect_err("invalid axis"),
         WireError::InvalidPlot(PlotDataError::InvalidAxis)
     );
 }
 
-fn render(view: &PlotView<'_>) -> [u8; 96] {
+fn render(view: PlotView<'_>) -> [u8; 96] {
     let PlotKind::Heatmap { x, y, field, .. } = view.kind() else {
         panic!("heatmap");
     };
@@ -218,10 +206,10 @@ fn binary_transport_preserves_rendered_heatmap_pixels() {
     let mut storage = [0.0; 11];
     let restored = HeatmapPacket::new(&bytes, BUDGET)
         .expect("packet")
-        .decode_into::<_, One, _, One>(&mut storage, "slice", ["X (m)", "Y (m)"], SCALE)
+        .decode_into(&mut storage, "slice", ["X (m)", "Y (m)"], SCALE)
         .expect("view");
-    assert_eq!(render(&original), render(&restored));
-    let pixels = render(&restored);
+    assert_eq!(render(original), render(restored));
+    let pixels = render(restored);
     assert_eq!(&pixels[..4], &[94, 201, 98, 255]);
     assert_eq!(&pixels[12..16], &[0; 4]);
     assert_eq!(&pixels[48..52], &[68, 1, 84, 255]);

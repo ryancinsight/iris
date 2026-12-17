@@ -16,6 +16,17 @@ pub struct ScatterDomain {
 fn admit_unit<D, U: LinearUnit<D>>() {}
 
 impl ScatterDomain {
+    /// Reduce finite points in a single pass without copying the input.
+    ///
+    /// This is the published constructor. It does not name a unit.
+    /// [`Self::from_display_points`] and [`Self::from_quantities`] do.
+    ///
+    /// Returns `None` when no complete finite point is present.
+    #[must_use]
+    pub fn from_points(points: &[[f64; 3]]) -> Option<Self> {
+        Self::reduce(points.iter().copied())
+    }
+
     /// Reduce display coordinates already expressed in one linear unit.
     ///
     /// `U` is a witness that the three components share a dimension. The
@@ -64,7 +75,7 @@ impl ScatterDomain {
 
     /// Reduce points from a plot that already required one shared unit.
     ///
-    /// Renderers call this after [`super::PlotView::scatter`]. The numbers
+    /// Renderers call this after [`super::PlotView::scatter_with_unit`]. The numbers
     /// match [`Self::from_display_points`] for every unit witness.
     #[must_use]
     pub fn from_admitted_points(points: &[[f64; 3]]) -> Option<Self> {

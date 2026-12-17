@@ -219,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "iris-plot-html"
-version = "0.3.0"
+version = "0.2.0"
 dependencies = [
  "aequitas",
  "iris-viz",
@@ -231,16 +231,15 @@ dependencies = [
 
 [[package]]
 name = "iris-plot-wire"
-version = "0.2.0"
+version = "0.1.0"
 dependencies = [
- "aequitas",
  "consus-core",
  "iris-viz",
 ]
 
 [[package]]
 name = "iris-viz"
-version = "0.3.0"
+version = "0.2.4"
 dependencies = [
  "aequitas",
  "criterion",

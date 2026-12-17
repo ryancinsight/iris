@@ -3,8 +3,8 @@
 use crate::PlotError;
 use iris::{
     plot::{
-        AbscissaLabel, ColorScale, HorizontalAxis, MarkerStyle, OrdinateLabel, PlotView, ScatterX,
-        ScatterY, ScatterZ, VerticalAxis,
+        AbscissaLabel, ColorLegend, ColorScale, HorizontalAxis, MarkerStyle, OrdinateLabel,
+        PlotView, ScatterX, ScatterY, ScatterZ, VerticalAxis,
     },
     view::{ScalarFieldView, SeriesView},
 };
@@ -16,29 +16,76 @@ use iris::{
 pub struct Plot<'a>(PlotView<'a>);
 
 impl<'a> Plot<'a> {
+    /// Borrow paired line series with horizontal and vertical axis labels.
+    #[must_use]
+    pub const fn lines(
+        title: &'a str,
+        labels: [&'a str; 2],
+        series: &'a [SeriesView<'a, f64, f64>],
+    ) -> Self {
+        Self(PlotView::lines(title, labels, series))
+    }
+
     /// Borrow paired line series whose display numbers are in the named units.
     #[must_use]
-    pub const fn lines<Ux, Uy>(
+    pub const fn lines_with_units<Ux, Uy>(
         title: &'a str,
         abscissa: AbscissaLabel<'a, Ux>,
         ordinate: OrdinateLabel<'a, Uy>,
         series: &'a [SeriesView<'a, f64, f64>],
     ) -> Self {
-        Self(PlotView::lines(title, abscissa, ordinate, series))
+        Self(PlotView::lines_with_units(
+            title, abscissa, ordinate, series,
+        ))
+    }
+
+    /// Borrow a row-major field with shape [vertical samples, horizontal samples].
+    ///
+    /// # Errors
+    /// Returns an error for malformed axes or a field with different extents.
+    pub fn heatmap(
+        title: &'a str,
+        labels: [&'a str; 2],
+        x: &'a [f64],
+        y: &'a [f64],
+        field: ScalarFieldView<'a, f64, 2>,
+        scale: ColorScale<'a>,
+    ) -> Result<Self, PlotError> {
+        PlotView::heatmap(title, labels, x, y, field, scale)
+            .map(Self)
+            .map_err(PlotError::from)
     }
 
     /// Borrow a row-major field with shape [vertical samples, horizontal samples].
     ///
     /// # Errors
     /// Returns an error when the field extents differ from the axes.
-    pub fn heatmap(
+    pub fn heatmap_with_axes<L>(
         title: &'a str,
         horizontal: HorizontalAxis<'a>,
         vertical: VerticalAxis<'a>,
         field: ScalarFieldView<'a, f64, 2>,
-        scale: ColorScale<'a>,
+        scale: L,
+    ) -> Result<Self, PlotError>
+    where
+        L: ColorLegend<'a>,
+    {
+        PlotView::heatmap_with_axes(title, horizontal, vertical, field, scale)
+            .map(Self)
+            .map_err(PlotError::from)
+    }
+
+    /// Borrow three-dimensional points with optional scalar coloring.
+    ///
+    /// # Errors
+    /// Returns an error for a zero marker radius or mismatched scalar data.
+    pub fn scatter(
+        title: &'a str,
+        labels: [&'a str; 3],
+        points: &'a [[f64; 3]],
+        style: MarkerStyle<'a>,
     ) -> Result<Self, PlotError> {
-        PlotView::heatmap(title, horizontal, vertical, field, scale)
+        PlotView::scatter(title, labels, points, style)
             .map(Self)
             .map_err(PlotError::from)
     }
@@ -47,7 +94,7 @@ impl<'a> Plot<'a> {
     ///
     /// # Errors
     /// Returns an error for a zero marker radius or mismatched scalar data.
-    pub fn scatter<U>(
+    pub fn scatter_with_unit<U>(
         title: &'a str,
         x: ScatterX<'a, U>,
         y: ScatterY<'a, U>,
@@ -55,7 +102,7 @@ impl<'a> Plot<'a> {
         points: &'a [[f64; 3]],
         style: MarkerStyle<'a>,
     ) -> Result<Self, PlotError> {
-        PlotView::scatter(title, x, y, z, points, style)
+        PlotView::scatter_with_unit(title, x, y, z, points, style)
             .map(Self)
             .map_err(PlotError::from)
     }

@@ -115,6 +115,35 @@ fn field_geometry_uses_aequitas_length_arithmetic() {
 }
 
 #[test]
+fn f32_coordinate_accepts_exact_integers_through_2_pow_24() {
+    let geometry = FieldGeometry::new(
+        SampleSpacing {
+            components: [Length::from_unit::<Meter>(1.0_f32)],
+        },
+        FieldOrigin {
+            components: [Length::from_unit::<Meter>(0.0_f32)],
+        },
+    );
+    let above_u16 = usize::from(u16::MAX) + 1;
+    let exact_limit = 1_usize << 24;
+    let at_u16 = geometry
+        .coordinate([above_u16])
+        .expect("65536 is an exact f32");
+    let at_limit = geometry
+        .coordinate([exact_limit])
+        .expect("2^24 is an exact f32");
+    assert_eq!(
+        at_u16[0].in_unit::<Meter>().to_bits(),
+        65_536.0_f32.to_bits()
+    );
+    assert_eq!(
+        at_limit[0].in_unit::<Meter>().to_bits(),
+        16_777_216.0_f32.to_bits()
+    );
+    assert!(geometry.coordinate([exact_limit + 1]).is_none());
+}
+
+#[test]
 fn reference_backend_reads_c_order_and_heatmap_uses_that_address() {
     let values = [10_u16, 11, 12, 20, 21, 22];
     let field = ScalarFieldView::new(&values, [2, 3]).expect("shape");
@@ -209,7 +238,7 @@ fn camera_degree_projection_matches_the_radian_trig_path() {
     let yaw = aequitas::systems::si::quantities::Angle::from_unit::<Degree>(90.0_f64);
     let radians = yaw.in_unit::<Radian>();
     let (sine, cosine) = radians.sin_cos();
-    let typed = ScatterCamera::from_angles(
+    let typed = ScatterCamera::from_angle_quantities(
         Yaw { angle: yaw },
         Pitch {
             angle: aequitas::systems::si::quantities::Angle::from_unit::<Radian>(0.0_f64),
