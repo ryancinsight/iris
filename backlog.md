@@ -2,6 +2,11 @@
 
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
+## HTML viewport coordinate regressions
+- [x] Keep representable zoomed-out tick and cursor coordinates finite.
+- [x] Suppress heatmap samples at unrepresentable cursor coordinates without hiding valid cells.
+- Both cases run against the packaged Canvas script in the Node viewport regression.
+
 <a id="iris-stable-qualification"></a>
 ## IRIS-STABLE-QUALIFICATION — iris stable-release qualification [patch] — todo
 - priority: verification; milestone: M-contract-verification; basis: `a902e959ed89`.
