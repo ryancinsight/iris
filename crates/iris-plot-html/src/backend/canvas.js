@@ -65,8 +65,25 @@
         return (value / 2 - min / 2) / (max / 2 - min / 2);
     }
 
-    function interpolate(start, end, fraction) {
-        return start * (1 - fraction) + end * fraction;
+    function coordinateAt(min, max, fraction) {
+        if (!finite(fraction)) return undefined;
+        if (fraction === 0) return min;
+        if (fraction === 1) return max;
+        const span = max - min;
+        // Match PlotRange: anchor extrapolation at the nearest endpoint.
+        if (fraction < 0 || fraction > 1) {
+            const anchor = fraction < 0 ? min : max;
+            const factor = fraction < 0 ? fraction : fraction - 1;
+            const distance = span * factor;
+            const coordinate = finite(distance) ? anchor + distance :
+                (anchor / 2 + factor * (finite(span) ? span / 2 : max / 2 - min / 2)) * 2;
+            return finite(coordinate) ? coordinate : undefined;
+        }
+        const midpoint = min / 2 + max / 2;
+        const coordinate = finite(span) ? min + fraction * span :
+            fraction <= 0.5 ? min + 2 * fraction * (midpoint - min) :
+                midpoint + (2 * fraction - 1) * (max - midpoint);
+        return Math.max(min, Math.min(max, coordinate));
     }
 
     function color(value) {
@@ -88,8 +105,8 @@
             const t = tick / 5;
             const x = area.left + t * area.width;
             const y = area.bottom - t * area.height;
-            const xValue = interpolate(...xBase, (t - view.x) / view.zoom);
-            const yValue = interpolate(...yBase, (t - view.y) / view.zoom);
+            const xValue = coordinateAt(...xBase, (t - view.x) / view.zoom);
+            const yValue = coordinateAt(...yBase, (t - view.y) / view.zoom);
             context.textAlign = "center";
             context.fillText(display(xValue), x, area.bottom + 17);
             context.textAlign = "right";
@@ -232,7 +249,7 @@
     function cell(axis, coordinate) {
         let lo = 0;
         let hi = axis.length - 1;
-        if (coordinate < axis[lo] || coordinate > axis[hi]) return -1;
+        if (!finite(coordinate) || coordinate < axis[lo] || coordinate > axis[hi]) return -1;
         while (hi - lo > 1) {
             const middle = Math.floor((hi + lo) / 2);
             if (coordinate >= axis[middle]) lo = middle;
@@ -244,8 +261,8 @@
     function readHover(px, py) {
         if (!area || px < area.left || px > area.right || py < area.top || py > area.bottom) return undefined;
         if (plot.kind !== "scatter") {
-            const x = interpolate(...xBase, ((px - area.left) / area.width - view.x) / view.zoom);
-            const y = interpolate(...yBase, ((area.bottom - py) / area.height - view.y) / view.zoom);
+            const x = coordinateAt(...xBase, ((px - area.left) / area.width - view.x) / view.zoom);
+            const y = coordinateAt(...yBase, ((area.bottom - py) / area.height - view.y) / view.zoom);
             const xy = axisCaption(0) + " " + display(x) + " · " + axisCaption(1) + " " + display(y);
             if (plot.kind === "lines") {
                 let nearest;

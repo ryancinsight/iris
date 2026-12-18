@@ -68,6 +68,8 @@ jobs:
         run: python3 -I tools/check_registry_version.py
       - name: Test reference generator import binding
         run: python3 -m unittest discover -s tools/tests -v
+      - name: Test HTML canvas viewport coordinates
+        run: node --test crates/iris-plot-html/tests/canvas-viewport.cjs
       - run: cargo fmt --all --check
       - run: cargo check --locked --workspace --all-features
       - run: cargo check --locked -p iris-viz --no-default-features
