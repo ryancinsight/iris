@@ -14,9 +14,13 @@
   presentation word (`to_argb32`/`from_argb32`), `#RGB[A]`/`#RRGGBB[AA]`
   parsing and `Display`, straight-alpha source-over (`over`, and
   `over_opaque` for the 16-bit-lane form), premultiplied rational
-  interpolation (`interpolate_premultiplied`), premultiplied `f64`
-  conversion in both directions, the lighting `scaled` factor, and lossless
-  conversion to and from `Rgba`.
+  interpolation (`interpolate_premultiplied`, `u32` fractions widened
+  internally so none overflows), byte premultiplication (`premultiplied`),
+  antialiasing coverage (`with_coverage`), premultiplied `f64` conversion in
+  both directions with the shared `quantize_half_up` quantizer, the lighting
+  `scaled` factor, and lossless conversion to and from `Rgba`. Painting a
+  transparent source over a transparent destination leaves the destination
+  unchanged, as Metis's compositor does.
 
 ### Changed
 

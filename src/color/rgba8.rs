@@ -2,9 +2,9 @@
 //!
 //! [`Rgba8`] is the byte form of [`Rgba`]: red, green, and blue are
 //! sRGB-encoded display bytes and alpha is linear opacity, unpremultiplied.
-//! Every Atlas raster surface (the Metis framebuffer, the Gaia mesh
-//! rasterizer, decoded RGBA8 images) stores this one type, so a frame moves
-//! between them as a copy with no swizzle and no second color definition.
+//! It is the one 8-bit color for Atlas raster surfaces (the Metis
+//! framebuffer, the Gaia mesh rasterizer, decoded RGBA8 images), so a frame
+//! moves between them as a copy with no swizzle and no second definition.
 //!
 //! The arithmetic here is the reference definition of each law. Hosts may
 //! evaluate the same law in wider lanes or over spans, but their output must
@@ -166,7 +166,9 @@ impl Rgba8 {
     /// `w = da·(255 − sa)`, the result alpha is `round((255·sa + w) / 255)`
     /// and each color channel is
     /// `round((s·sa·255 + d·w) / (255·sa + w))`, where `round` takes exact
-    /// halves upward. A transparent result is transparent black. This is the
+    /// halves upward. When both alphas are zero the destination is returned
+    /// unchanged, hidden color included, so painting nothing writes nothing.
+    /// This is the
     /// Porter–Duff *over* operator evaluated on unassociated channels with one
     /// rounding per channel.
     ///
@@ -182,7 +184,7 @@ impl Rgba8 {
         let dest_weight = dst.a as u32 * (255 - source_alpha);
         let alpha = source_alpha * 255 + dest_weight;
         if alpha == 0 {
-            return Self::TRANSPARENT;
+            return dst;
         }
         let scaled = source_alpha * 255;
         Self::rgba(
@@ -220,6 +222,9 @@ impl Rgba8 {
     /// and alpha is `round((p + q) / d)`, halves rounding upward. Both
     /// endpoints transparent give transparent black.
     ///
+    /// The arithmetic is widened to `u64`, where every numerator is below
+    /// `2^32·255·256 < 2^48`, so no fraction overflows.
+    ///
     /// # Panics
     ///
     /// Panics when `denominator` is zero or `numerator > denominator`.
@@ -232,19 +237,21 @@ impl Rgba8 {
     /// assert_eq!(from.interpolate_premultiplied(to, 1, 2), Rgba8::rgba(255, 0, 0, 128));
     /// ```
     #[must_use]
-    pub fn interpolate_premultiplied(self, to: Self, numerator: u64, denominator: u64) -> Self {
+    #[inline]
+    pub fn interpolate_premultiplied(self, to: Self, numerator: u32, denominator: u32) -> Self {
         assert!(
             denominator > 0 && numerator <= denominator,
             "interpolation fraction must lie in [0, 1] with a positive denominator"
         );
+        let (numerator, denominator) = (u64::from(numerator), u64::from(denominator));
         let start = (denominator - numerator) * u64::from(self.a);
         let end = numerator * u64::from(to.a);
         let alpha = start + end;
         if alpha == 0 {
             return Self::TRANSPARENT;
         }
-        // The numerators are at most d·255·(255 + 1/2) < 2^47 for d < 2^31,
-        // and the quotient of a convex combination of bytes is a byte.
+        // The quotient of a convex combination of bytes, rounded to nearest,
+        // is a byte, so the fallback is unreachable.
         let round = |p: u64, q: u64| u8::try_from((p + q / 2) / q).unwrap_or(u8::MAX);
         let channel = |x: u8, y: u8| round(start * u64::from(x) + end * u64::from(y), alpha);
         Self::rgba(
@@ -253,6 +260,44 @@ impl Rgba8 {
             channel(self.b, to.b),
             round(alpha, denominator),
         )
+    }
+
+    /// Associate the color with its alpha in bytes: each color channel
+    /// becomes `round(c·a / 255)`, computed exactly as `(c·a + 127) / 255`;
+    /// alpha is unchanged.
+    ///
+    /// ```
+    /// # use iris::color::Rgba8;
+    /// assert_eq!(Rgba8::rgba(255, 128, 0, 128).premultiplied(), Rgba8::rgba(128, 64, 0, 128));
+    /// ```
+    #[must_use]
+    pub const fn premultiplied(self) -> Self {
+        let alpha = self.a as u32;
+        Self::rgba(
+            over_opaque_channel(self.r, 0, alpha, 0),
+            over_opaque_channel(self.g, 0, alpha, 0),
+            over_opaque_channel(self.b, 0, alpha, 0),
+            self.a,
+        )
+    }
+
+    /// Scale this color's alpha by an antialiasing `coverage` clamped to
+    /// `[0, 1]`, rounded half up exactly; a NaN coverage gives zero alpha.
+    ///
+    /// The product lies in `[0, 255]`, so truncating it and comparing the
+    /// exact fractional part with one half is round-half-up with no
+    /// one-ulp error and no library `round` call per pixel.
+    #[must_use]
+    #[inline]
+    pub fn with_coverage(self, coverage: f64) -> Self {
+        let scaled = f64::from(self.a) * coverage.clamp(0.0, 1.0);
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a clamped coverage times a byte lies in [0, 255]; NaN saturates to 0"
+        )]
+        let whole = scaled as u8;
+        self.with_alpha(whole + u8::from(scaled - f64::from(whole) >= 0.5))
     }
 
     /// The premultiplied channels `[r·a/255, g·a/255, b·a/255, a]` in `f64`,
@@ -352,6 +397,8 @@ const fn over_opaque_channel(source: u8, dest: u8, alpha: u32, weight: u32) -> u
 
 /// Round a channel half up to a byte, saturating at both ends.
 ///
+/// Public as [`quantize_half_up`].
+///
 /// Adding one half and truncating matches `f64::round` on nonnegative values
 /// except within one ulp below a half, and avoids the library call `round`
 /// lowers to on baseline x86-64. The saturating float-to-integer cast clamps
@@ -365,6 +412,18 @@ fn byte_half_up(value: f64) -> u8 {
     )]
     let byte = (value + 0.5) as u8;
     byte
+}
+
+/// Round a nonnegative byte-scaled value half up to a byte, saturating into
+/// `[0, 255]`; NaN gives zero.
+///
+/// This is the quantizer [`Rgba8::from_premultiplied_f64`] and
+/// [`Rgba8::with_coverage`] use, exposed so host span kernels round
+/// identically.
+#[must_use]
+#[inline]
+pub fn quantize_half_up(value: f64) -> u8 {
+    byte_half_up(value)
 }
 
 impl From<Rgba> for Rgba8 {

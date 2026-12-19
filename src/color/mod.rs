@@ -19,4 +19,4 @@ pub use lookup_table::LookupTable;
 pub use map::{ColorMap, NamedColorMap};
 pub use model::Rgba;
 pub use normalized::Normalized;
-pub use rgba8::Rgba8;
+pub use rgba8::{Rgba8, quantize_half_up};

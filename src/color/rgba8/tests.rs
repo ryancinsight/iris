@@ -1,3 +1,5 @@
+use alloc::{string::ToString, vec};
+
 use super::Rgba8;
 use crate::color::Rgba;
 
@@ -8,7 +10,7 @@ fn reference_over(src: Rgba8, dst: Rgba8) -> Rgba8 {
     let w = da * (255 - sa);
     let alpha = 255 * sa + w;
     if alpha == 0 {
-        return Rgba8::TRANSPARENT;
+        return dst;
     }
     let ch = |s: u8, d: u8| {
         let num = 2 * (u64::from(s) * sa * 255 + u64::from(d) * w) + alpha;
@@ -185,4 +187,39 @@ fn byte_buffers_and_pixel_slices_share_one_allocation() {
     let bytes = vec![1_u8, 2, 3, 4, 5, 6, 7, 8];
     let pixels: &[Rgba8] = eunomia::layout::cast_slice(&bytes);
     assert_eq!(pixels, &[Rgba8::rgba(1, 2, 3, 4), Rgba8::rgba(5, 6, 7, 8)]);
+}
+
+#[test]
+fn premultiplied_rounds_every_channel_alpha_pair_to_nearest() {
+    for a in 0..=255_u8 {
+        for c in 0..=255_u8 {
+            let p = Rgba8::rgba(c, c, c, a).premultiplied();
+            let exact = u32::from(c) * u32::from(a);
+            let nearest = u8::try_from((2 * exact + 255) / 510).unwrap_or(u8::MAX);
+            assert_eq!((p.r, p.a), (nearest, a), "c={c} a={a}");
+        }
+    }
+}
+
+#[test]
+fn coverage_scales_alpha_half_up_and_clamps() {
+    let c = Rgba8::rgba(1, 2, 3, 200);
+    assert_eq!(c.with_coverage(1.0), c);
+    assert_eq!(c.with_coverage(0.5), c.with_alpha(100));
+    assert_eq!(c.with_coverage(2.0), c);
+    assert_eq!(c.with_coverage(-1.0), c.with_alpha(0));
+    assert_eq!(c.with_coverage(f64::NAN), c.with_alpha(0));
+    assert_eq!(
+        Rgba8::rgba(0, 0, 0, 255).with_coverage(0.501_960_784_313_725_5),
+        Rgba8::rgba(0, 0, 0, 128)
+    );
+}
+
+#[test]
+fn interpolation_survives_the_full_u32_fraction_range() {
+    let a = Rgba8::rgba(0, 255, 10, 255);
+    let b = Rgba8::rgba(255, 0, 20, 255);
+    let mid = a.interpolate_premultiplied(b, u32::MAX / 2, u32::MAX);
+    assert_eq!(mid, Rgba8::rgba(127, 128, 15, 255));
+    assert_eq!(a.interpolate_premultiplied(b, u32::MAX, u32::MAX), b);
 }
