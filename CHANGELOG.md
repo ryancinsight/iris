@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.6
+
+### Added
+
+- `color::Rgba8`, the one 8-bit straight-alpha display color for Atlas
+  raster hosts. Metis's framebuffer `Color` and Gaia's rasterizer `Rgba8`
+  were two copies of it with an unwritten shared word order; both can now
+  use this type. It is `#[repr(C)]` and `eunomia::Pod`, so RGBA8 byte
+  buffers and pixel slices share one allocation.
+- Exact byte color laws on `Rgba8`, written once as the reference
+  definitions that host span and lane kernels must equal: the `0xAARRGGBB`
+  presentation word (`to_argb32`/`from_argb32`), `#RGB[A]`/`#RRGGBB[AA]`
+  parsing and `Display`, straight-alpha source-over (`over`, and
+  `over_opaque` for the 16-bit-lane form), premultiplied rational
+  interpolation (`interpolate_premultiplied`), premultiplied `f64`
+  conversion in both directions, the lighting `scaled` factor, and lossless
+  conversion to and from `Rgba`.
+
+### Changed
+
+- `iris-viz` depends on eunomia 0.13.6 (`derive`; `std` follows Iris's
+  `std` feature). Eunomia was already in the graph through aequitas.
+
 ## 0.2.5
 
 ### Added
