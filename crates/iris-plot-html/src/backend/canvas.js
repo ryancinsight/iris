@@ -188,7 +188,8 @@
             projected.push({
                 x: area.left + area.width / 2 + size * u,
                 y: area.top + area.height / 2 - size * (z * cp - v * sp),
-                depth: v * cp + z * sp,
+                // Depth points toward the viewer (screen-right cross screen-up).
+                depth: -(v * cp + z * sp),
                 index,
             });
         });
