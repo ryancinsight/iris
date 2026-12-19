@@ -267,6 +267,50 @@ impl Rgba8 {
         )
     }
 
+    /// The color a real fraction `t` of the way to `to`, with premultiplied
+    /// (associated) weights, for eased or otherwise non-rational progress.
+    ///
+    /// Following CSS Color 4 §13.5, the straight color channels move by the
+    /// effective weight `w = t·a₁ / ((1 − t)·a₀ + t·a₁)` (or `t` when the
+    /// alphas are equal), so a transparent endpoint does not tint the
+    /// blend, and alpha moves by `t`. Each channel is `c₀ + (c₁ − c₀)·w`
+    /// rounded half away from zero, without first rounding alpha. Both
+    /// endpoints transparent give transparent black. `t` outside `[0, 1]`
+    /// extrapolates and saturates into `[0, 255]`; NaN gives zero channels.
+    ///
+    /// For an exact rational fraction use
+    /// [`interpolate_premultiplied`](Self::interpolate_premultiplied).
+    ///
+    /// ```
+    /// # use iris::color::Rgba8;
+    /// let from = Rgba8::rgba(255, 0, 0, 255);
+    /// let to = Rgba8::rgba(0, 0, 255, 0);
+    /// assert_eq!(from.interpolate_premultiplied_f64(to, 0.5), Rgba8::rgba(255, 0, 0, 128));
+    /// ```
+    #[must_use]
+    #[inline]
+    pub fn interpolate_premultiplied_f64(self, to: Self, t: f64) -> Self {
+        let weight = if self.a == to.a {
+            if self.a == 0 {
+                return Self::TRANSPARENT;
+            }
+            t
+        } else {
+            let start = (1.0 - t) * f64::from(self.a);
+            let end = t * f64::from(to.a);
+            if start + end == 0.0 {
+                return Self::TRANSPARENT;
+            }
+            end / (start + end)
+        };
+        Self::rgba(
+            mix_round(self.r, to.r, weight),
+            mix_round(self.g, to.g, weight),
+            mix_round(self.b, to.b, weight),
+            mix_round(self.a, to.a, t),
+        )
+    }
+
     /// Associate the color with its alpha in bytes: each color channel
     /// becomes `round(c·a / 255)`, computed exactly as `(c·a + 127) / 255`;
     /// alpha is unchanged.
@@ -400,6 +444,30 @@ const fn over_opaque_channel(source: u8, dest: u8, alpha: u32, weight: u32) -> u
     ((source as u32 * alpha + dest as u32 * weight + 127) / 255) as u8
 }
 
+/// One channel moved `weight` of the way from `from` to `to`, rounded half
+/// away from zero and saturated into `[0, 255]`.
+#[inline]
+fn mix_round(from: u8, to: u8, weight: f64) -> u8 {
+    let value = f64::from(from) + (f64::from(to) - f64::from(from)) * weight;
+    // `f64::round` needs `std`; for the clamped range it equals truncating
+    // and comparing the exact fractional part with one half. Values at or
+    // below zero (and NaN) round or clamp to zero, values at or above 255 to
+    // 255.
+    if value.is_nan() || value <= 0.0 {
+        return 0;
+    }
+    if value >= 255.0 {
+        return 255;
+    }
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the value lies in (0, 255) here"
+    )]
+    let whole = value as u8;
+    whole + u8::from(value - f64::from(whole) >= 0.5)
+}
+
 /// Round a channel half up to a byte, saturating at both ends.
 ///
 /// Public as [`quantize_half_up`].
@@ -422,9 +490,10 @@ fn byte_half_up(value: f64) -> u8 {
 /// Round a nonnegative byte-scaled value half up to a byte, saturating into
 /// `[0, 255]`; NaN gives zero.
 ///
-/// This is the quantizer [`Rgba8::from_premultiplied_f64`] and
-/// [`Rgba8::with_coverage`] use, exposed so host span kernels round
-/// identically.
+/// This is the quantizer [`Rgba8::from_premultiplied_f64`] uses, exposed
+/// so host span kernels round identically. ([`Rgba8::with_coverage`]
+/// rounds its exact product with an exact half comparison instead, which
+/// differs from this only within one ulp below a half.)
 #[must_use]
 #[inline]
 pub fn quantize_half_up(value: f64) -> u8 {
