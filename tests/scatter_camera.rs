@@ -15,10 +15,10 @@ fn cardinal_camera_rotations_preserve_pixel_orientation_and_depth() {
     let center = [100.0, 100.0];
     let point = [1.0, -1.0, 1.0];
     let cases = [
-        ([0.0, 1.0], [0.0, 1.0], [140.0, 60.0], -0.5),
-        ([1.0, 0.0], [0.0, 1.0], [140.0, 60.0], 0.5),
-        ([1.0, 0.0], [1.0, 0.0], [140.0, 140.0], 0.5),
-        ([0.0, 1.0], [-1.0, 0.0], [140.0, 140.0], -0.5),
+        ([0.0, 1.0], [0.0, 1.0], [140.0, 60.0], 0.5),
+        ([1.0, 0.0], [0.0, 1.0], [140.0, 60.0], -0.5),
+        ([1.0, 0.0], [1.0, 0.0], [140.0, 140.0], -0.5),
+        ([0.0, 1.0], [-1.0, 0.0], [140.0, 140.0], 0.5),
     ];
     for (yaw, pitch, pixels, depth) in cases {
         let camera = ScatterCamera::from_sin_cos(yaw, pitch, center, 80.0).expect("camera");
@@ -40,7 +40,7 @@ fn camera_reuses_aspect_preserving_domain_and_rejects_bad_inputs() {
         point.pixels().map(f64::to_bits),
         [90.0_f64, 30.0].map(f64::to_bits)
     );
-    assert_eq!(point.depth().to_bits(), 0.25_f64.to_bits());
+    assert_eq!(point.depth().to_bits(), (-0.25_f64).to_bits());
     assert!(camera.project(domain, 0, [f64::NAN, 0.0, 0.0]).is_none());
     for bad_yaw in [[0.0, 0.0], [1.0, 1.0], [f64::NAN, 1.0]] {
         assert!(ScatterCamera::from_sin_cos(bad_yaw, [0.0, 1.0], [0.0; 2], 1.0).is_none());
@@ -122,4 +122,53 @@ fn angle_constructor_matches_exact_zero_angle_basis() {
         )
         .is_none()
     );
+}
+
+#[test]
+fn projected_axes_form_a_right_handed_frame() {
+    for (yaw, pitch) in [
+        ([0.0, 1.0], [0.0, 1.0]),
+        ([1.0, 0.0], [-1.0, 0.0]),
+        ([-0.6, 0.8], [0.8, 0.6]),
+        ([0.8, -0.6], [-0.6, 0.8]),
+    ] {
+        let camera = ScatterCamera::from_sin_cos(yaw, pitch, [0.0; 2], 2.0).expect("camera");
+        let basis = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let mapped = basis.map(|axis| camera.project(domain(), 0, axis).expect("projected axis"));
+        let right = mapped.map(|marker| marker.pixels()[0]);
+        let up = mapped.map(|marker| -marker.pixels()[1]);
+        let toward = mapped.map(|marker| 2.0 * marker.depth());
+        let cross = [
+            right[1] * up[2] - right[2] * up[1],
+            right[2] * up[0] - right[0] * up[2],
+            right[0] * up[1] - right[1] * up[0],
+        ];
+        for (actual, expected) in cross.into_iter().zip(toward) {
+            assert!((actual - expected).abs() <= 8.0 * f64::EPSILON);
+        }
+    }
+}
+
+#[test]
+fn overlapped_points_paint_and_hit_the_visible_side() {
+    for (yaw, pitch, near_point) in [
+        ([0.0, 1.0], [0.0, 1.0], [0.0, -1.0, 0.0]),
+        ([1.0, 0.0], [0.0, 1.0], [-1.0, 0.0, 0.0]),
+        ([0.0, 1.0], [1.0, 0.0], [0.0, 0.0, -1.0]),
+    ] {
+        let center = [20.0; 2];
+        let camera = ScatterCamera::from_sin_cos(yaw, pitch, center, 2.0).expect("camera");
+        let near = camera.project(domain(), 0, near_point).expect("near");
+        let far = camera
+            .project(domain(), 1, near_point.map(core::ops::Neg::neg))
+            .expect("far");
+        assert_eq!(
+            near.pixels().map(f64::to_bits),
+            far.pixels().map(f64::to_bits)
+        );
+        let mut markers = [near, far];
+        markers.sort_unstable_by(ProjectedMarker::painter_order);
+        assert_eq!(markers.map(ProjectedMarker::index), [1, 0]);
+        assert_eq!(frontmost_marker(&markers, center, 1.0), Some(near));
+    }
 }

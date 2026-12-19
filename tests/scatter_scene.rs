@@ -32,8 +32,8 @@ fn missing_frontmost_color_cannot_hide_a_visible_source_point() {
     let points = [
         [-1.0, 0.0, -1.0],
         [1.0, 0.0, 1.0],
-        [0.0, -1.0, 0.0],
         [0.0, 1.0, 0.0],
+        [0.0, -1.0, 0.0],
         [0.0, 0.0, 0.0],
         [f64::NAN, 0.0, 0.0],
         [0.0, 0.0, 0.0],

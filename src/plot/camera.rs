@@ -89,7 +89,9 @@ impl ProjectedMarker {
 /// Plot-specific orthographic camera for a centered scatter domain.
 ///
 /// Rotation is yaw about the display z-axis followed by pitch in the
-/// intermediate vertical/depth plane. The camera stores only four
+/// intermediate vertical/depth plane. Positive pitch views the plot from
+/// below. Depth increases toward the viewer, along screen-right crossed
+/// with screen-up. The camera stores only four
 /// trigonometric coefficients and pixel-space framing. This is a display
 /// convention, not a general rigid-body or physical-grid transformation.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -204,7 +206,7 @@ impl ScatterCamera {
         let horizontal = x * cy - y * sy;
         let rotated_y = x * sy + y * cy;
         let vertical = z * cp - rotated_y * sp;
-        let depth = rotated_y * cp + z * sp;
+        let depth = -(rotated_y * cp + z * sp);
         let pixels = [
             self.center[0] + self.pixels_per_unit * horizontal,
             self.center[1] - self.pixels_per_unit * vertical,
