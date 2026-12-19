@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.7
+
+### Added
+
+- `Rgba8::interpolate_premultiplied_f64(to, t)`: premultiplied color
+  interpolation at a real fraction (CSS Color 4 §13.5 effective weight, alpha
+  by `t`, one rounding per channel), for eased transitions. Bit-identical to
+  Metis's eased-transition interpolation, which moves here.
+
+### Fixed
+
+- `quantize_half_up` no longer claims `with_coverage` uses it.
+
 ## 0.2.6
 
 ### Added

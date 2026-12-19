@@ -1,4 +1,4 @@
-use alloc::{string::ToString, vec};
+use alloc::{string::ToString, vec, vec::Vec};
 
 use super::Rgba8;
 use crate::color::Rgba;
@@ -253,5 +253,70 @@ fn coverage_rounds_exactly_as_f64_round_for_every_alpha() {
             );
         }
         coverages.truncate(base);
+    }
+}
+
+/// Metis's eased-transition interpolation before it moved here, kept as the
+/// reference the shared law must equal bit for bit.
+fn metis_eased(from: Rgba8, to: Rgba8, progress: f64) -> Rgba8 {
+    fn mix(from: u8, to: u8, progress: f64) -> u8 {
+        let value = f64::from(from) + (f64::from(to) - f64::from(from)) * progress;
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "reference cast"
+        )]
+        let byte = value.round().clamp(0.0, 255.0) as u8;
+        byte
+    }
+    let weight = if from.a == to.a {
+        if from.a == 0 {
+            return Rgba8::TRANSPARENT;
+        }
+        progress
+    } else {
+        let start = (1.0 - progress) * f64::from(from.a);
+        let end = progress * f64::from(to.a);
+        if start + end == 0.0 {
+            return Rgba8::TRANSPARENT;
+        }
+        end / (start + end)
+    };
+    Rgba8::rgba(
+        mix(from.r, to.r, weight),
+        mix(from.g, to.g, weight),
+        mix(from.b, to.b, weight),
+        mix(from.a, to.a, progress),
+    )
+}
+
+#[test]
+fn real_interpolation_matches_the_metis_eased_law_and_endpoints() {
+    let colors = [
+        Rgba8::TRANSPARENT,
+        Rgba8::rgba(255, 0, 0, 255),
+        Rgba8::rgba(0, 0, 255, 0),
+        Rgba8::rgba(10, 200, 30, 128),
+        Rgba8::rgba(250, 5, 99, 1),
+        Rgba8::WHITE,
+    ];
+    let mut ts: Vec<f64> = (0..=1000).map(|i| f64::from(i) / 1000.0).collect();
+    ts.extend([-0.5, 1.5, f64::NAN, 0.5_f64.next_down(), 0.5_f64.next_up()]);
+    for &a in &colors {
+        for &b in &colors {
+            for &t in &ts {
+                assert_eq!(
+                    a.interpolate_premultiplied_f64(b, t),
+                    metis_eased(a, b, t),
+                    "{a:?} {b:?} {t}"
+                );
+            }
+            if a.a != 0 {
+                assert_eq!(a.interpolate_premultiplied_f64(b, 0.0), a);
+            }
+            if b.a != 0 {
+                assert_eq!(a.interpolate_premultiplied_f64(b, 1.0), b);
+            }
+        }
     }
 }
