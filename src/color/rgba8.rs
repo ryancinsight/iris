@@ -179,14 +179,18 @@ impl Rgba8 {
     /// assert_eq!(Rgba8::TRANSPARENT.over(Rgba8::WHITE), Rgba8::WHITE);
     /// ```
     #[must_use]
+    #[inline]
     pub const fn over(self, dst: Self) -> Self {
+        // Source terms first, ahead of the transparent branch, so a caller
+        // compositing one source over many pixels can hoist them.
         let source_alpha = self.a as u32;
-        let dest_weight = dst.a as u32 * (255 - source_alpha);
-        let alpha = source_alpha * 255 + dest_weight;
+        let scaled = source_alpha * 255;
+        let inverse_alpha = 255 - source_alpha;
+        let dest_weight = dst.a as u32 * inverse_alpha;
+        let alpha = scaled + dest_weight;
         if alpha == 0 {
             return dst;
         }
-        let scaled = source_alpha * 255;
         Self::rgba(
             over_channel(self.r, dst.r, scaled, dest_weight, alpha),
             over_channel(self.g, dst.g, scaled, dest_weight, alpha),
@@ -202,6 +206,7 @@ impl Rgba8 {
     /// `(s·sa + d·(255 − sa) + 127) / 255` (both forms equal `q + [k ≥ 128]`
     /// for `t = s·sa + d·(255 − sa) = 255·q + k`).
     #[must_use]
+    #[inline]
     pub const fn over_opaque(self, dst: Self) -> Self {
         let source_alpha = self.a as u32;
         let weight = 255 - source_alpha;

@@ -223,3 +223,35 @@ fn interpolation_survives_the_full_u32_fraction_range() {
     assert_eq!(mid, Rgba8::rgba(127, 128, 15, 255));
     assert_eq!(a.interpolate_premultiplied(b, u32::MAX, u32::MAX), b);
 }
+
+#[test]
+fn coverage_rounds_exactly_as_f64_round_for_every_alpha() {
+    let reference = |alpha: u8, coverage: f64| {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the saturating cast is the behavior under comparison"
+        )]
+        let rounded = (f64::from(alpha) * coverage.clamp(0.0, 1.0)).round() as u8;
+        rounded
+    };
+    let mut coverages = vec![0.0, 1.0, -0.25, 1.75, f64::NAN, f64::INFINITY];
+    coverages.extend((0..=4096).map(|step| f64::from(step) / 4096.0));
+    let base = coverages.len();
+    for alpha in 0..=255_u8 {
+        // Coverages whose product lands on, just below and just above a half.
+        for whole in 0..u16::from(alpha) {
+            let half = (f64::from(whole) + 0.5) / f64::from(alpha);
+            coverages.extend([half, half.next_down(), half.next_up()]);
+        }
+        for &coverage in &coverages {
+            let color = Rgba8::rgba(9, 99, 199, alpha);
+            assert_eq!(
+                color.with_coverage(coverage).a,
+                reference(alpha, coverage),
+                "alpha {alpha} coverage {coverage:e}"
+            );
+        }
+        coverages.truncate(base);
+    }
+}
