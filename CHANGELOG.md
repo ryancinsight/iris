@@ -1,5 +1,13 @@
 # Changelog
 
+## iris-plot-html 0.2.1
+
+### Fixed
+
+- Draw overlapping scatter markers back to front and select the frontmost
+  point on hover. This release ships the corrected embedded Canvas renderer;
+  upgrading the Rust plotting dependency alone does not replace that script.
+
 ## 0.2.7
 
 ### Added

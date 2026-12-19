@@ -231,7 +231,7 @@ dependencies = [
 
 [[package]]
 name = "iris-plot-html"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aequitas",
  "iris-viz",
