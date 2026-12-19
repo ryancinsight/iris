@@ -40,6 +40,11 @@ impl Rgba {
         Self([rgb[0], rgb[1], rgb[2], 1.0])
     }
 
+    /// Exact normalized form of byte channels, each divided by 255.
+    pub(crate) fn from_bytes(bytes: [u8; 4]) -> Self {
+        Self(bytes.map(|value| f32::from(value) / 255.0))
+    }
+
     /// Borrow the normalized channels in RGBA order.
     #[must_use]
     pub const fn channels(&self) -> &[f32; 4] {

@@ -13,8 +13,10 @@ pub mod map;
 mod model;
 mod normalized;
 mod quantization;
+mod rgba8;
 
 pub use lookup_table::LookupTable;
 pub use map::{ColorMap, NamedColorMap};
 pub use model::Rgba;
 pub use normalized::Normalized;
+pub use rgba8::{Rgba8, quantize_half_up};
