@@ -37,7 +37,7 @@
     let queued = false;
     let drag;
     let area;
-    let projected = [];
+    const projected = [];
     let hover;
 
     const xEdges = plot.x_edges ?? [];
@@ -86,9 +86,9 @@
         return Math.max(min, Math.min(max, coordinate));
     }
 
-    function color(value) {
+    function swatch(value) {
         const fraction = Math.max(0, Math.min(1, ratio(value, colorBounds)));
-        return rgb(scale.colors[Math.round(fraction * (scale.colors.length - 1))]);
+        return scale.colors[Math.round(fraction * (scale.colors.length - 1))];
     }
 
     function position(x, y) {
@@ -166,7 +166,7 @@
                 const [left, bottom] = position(xEdges[col], yEdges[row]);
                 const [right, top] = position(xEdges[col + 1], yEdges[row + 1]);
                 if (right < area.left || left > area.right || bottom < area.top || top > area.bottom) continue;
-                context.fillStyle = color(value);
+                context.fillStyle = rgb(swatch(value));
                 context.fillRect(left, top, right - left, bottom - top);
             }
         }
@@ -179,8 +179,14 @@
         const cp = Math.cos(view.pitch);
         const size = Math.min(area.width, area.height) * 0.73 * view.zoom;
         projected.length = 0;
+        const markers = plot.markers;
+        if (!scale && markers.color[3] === 0) return;
         plot.points.forEach((point, index) => {
-            if (!point.every(finite)) return;
+            const value = markers.values?.[index];
+            if (scale && !finite(value)) return;
+            const rgba = scale ? swatch(value) : markers.color;
+            // Keep only painted markers in the list shared with hit testing.
+            if (rgba[3] === 0 || !point.every(finite)) return;
             const [x, y, z] = point.map((value, axis) =>
                 (ratio(value, scatterBounds[axis]) - 0.5) * relativeSpans[axis]);
             const u = x * cy - y * sy;
@@ -190,15 +196,12 @@
                 y: area.top + area.height / 2 - size * (z * cp - v * sp),
                 // Depth points toward the viewer (screen-right cross screen-up).
                 depth: -(v * cp + z * sp),
-                index,
+                index, rgba,
             });
         });
         projected.sort((a, b) => a.depth - b.depth);
-        const markers = plot.markers;
         for (const point of projected) {
-            const value = markers.values?.[point.index];
-            if (scale && !finite(value)) continue;
-            context.fillStyle = scale ? color(value) : rgb(markers.color);
+            context.fillStyle = rgb(point.rgba);
             context.beginPath();
             context.arc(point.x, point.y, markers.radius, 0, 2 * Math.PI);
             context.fill();
@@ -288,7 +291,8 @@
             if (col < 0 || row < 0) return xy;
             return xy + " · " + scaleCaption(plot.scale) + " " + display(plot.values[row * plot.x.length + col]);
         }
-        const match = projected.findLast(point => (px - point.x) ** 2 + (py - point.y) ** 2 <= 81);
+        const radiusSquared = plot.markers.radius ** 2;
+        const match = projected.findLast(point => (px - point.x) ** 2 + (py - point.y) ** 2 <= radiusSquared);
         if (!match) return undefined;
         const point = plot.points[match.index];
         const coords = point.map((value, axis) => axisCaption(axis) + " " + display(value)).join(" · ");
