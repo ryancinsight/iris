@@ -207,6 +207,9 @@ All notable changes are documented in this file.
 
 ### Fixed
 
+- Standalone HTML scatter hover selects the frontmost visible marker only
+  within its drawn radius, matching native scatter picking.
+
 - [patch] Make scalar-field zero cardinality independent of axis order. After
   checked prefix overflow, recognize a later zero extent; accept empty storage
   or report the exact zero/actual mismatch. Keep nonzero overflow, positive-rank
