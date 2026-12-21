@@ -7,10 +7,10 @@ resolver = "3"
 # `iris-viz` while `[lib] name` keeps the import path `iris` — the same split
 # the stack already uses for `moirai-runtime`, `mnemosyne-memory`, and
 # `themis-topology`. Consumers write
-# `iris = { package = "iris-viz", version = "0.2.7" }` and every `use iris::…`
+# `iris = { package = "iris-viz", version = "0.3.0" }` and every `use iris::…`
 # is unchanged.
 name = "iris-viz"
-version = "0.2.7"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -34,7 +34,7 @@ serde = ["dep:serde"]
 
 [dependencies]
 # Units and dimensions. Default features stay off so `no_std` + alloc still builds.
-aequitas = { version = "0.11.0", default-features = false }
+aequitas = { version = "0.12.0", default-features = false }
 # Byte-layout law: `Rgba8` is `Pod`, so RGBA8 buffers and pixel slices share
 # one allocation in every host. `derive` only; `std` follows the crate feature.
 eunomia = { version = "0.13.6", default-features = false, features = ["derive"] }
