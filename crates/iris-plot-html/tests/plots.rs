@@ -1,7 +1,7 @@
 //! Value-level checks against the encoded browser data.
 
 use aequitas::systems::si::{
-    dimensions::{Pressure, Time},
+    dimensions::{Dimensionless, Length, Pressure, Time},
     units::{Meter, One, Pascal, Second},
 };
 use aequitas::unit::LinearUnit;
@@ -84,8 +84,8 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
     let (parsed, shape_failure, axis_failure) = tracing::info_span!("act").in_scope(|| {
         let plot = Plot::heatmap_with_axes(
             "slice",
-            HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
-            VerticalAxis::new::<_, Meter>("Y", &y).expect("y"),
+            HorizontalAxis::new::<Length, Meter>("X", &x).expect("x"),
+            VerticalAxis::new::<Length, Meter>("Y", &y).expect("y"),
             field,
             scale,
         )
@@ -95,12 +95,12 @@ fn heatmap_uses_row_major_values_and_the_iris_palette() {
             parsed,
             Plot::heatmap_with_axes(
                 "slice",
-                HorizontalAxis::new::<_, Meter>("X", &y).expect("x"),
-                VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
+                HorizontalAxis::new::<Length, Meter>("X", &y).expect("x"),
+                VerticalAxis::new::<Length, Meter>("Y", &x).expect("y"),
                 field,
                 scale,
             ),
-            HorizontalAxis::new::<_, Meter>("X", &[2.0, 1.0]),
+            HorizontalAxis::new::<Length, Meter>("X", &[2.0, 1.0]),
         )
     });
     let _assert = tracing::info_span!("assert").entered();
@@ -140,9 +140,9 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
     let (first, second, missing_value) = tracing::info_span!("act").in_scope(|| {
         let colored = Plot::scatter_with_unit(
             "colored",
-            ScatterX::<One>::new("x"),
-            ScatterY::<One>::new("y"),
-            ScatterZ::<One>::new("z"),
+            ScatterX::<One>::new::<Dimensionless>("x"),
+            ScatterY::<One>::new::<Dimensionless>("y"),
+            ScatterZ::<One>::new::<Dimensionless>("z"),
             &points,
             style,
         )
@@ -154,9 +154,9 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
         };
         let plain = Plot::scatter_with_unit(
             "plain",
-            ScatterX::<One>::new("x"),
-            ScatterY::<One>::new("y"),
-            ScatterZ::<One>::new("z"),
+            ScatterX::<One>::new::<Dimensionless>("x"),
+            ScatterY::<One>::new::<Dimensionless>("y"),
+            ScatterZ::<One>::new::<Dimensionless>("z"),
             &points,
             solid,
         )
@@ -164,9 +164,9 @@ fn scatter_data_and_color_values_are_preserved_on_frame_reuse() {
         let second = encoded(renderer.render(&plain).expect("plain plot")).1;
         let missing = Plot::scatter_with_unit(
             "bad",
-            ScatterX::<One>::new("x"),
-            ScatterY::<One>::new("y"),
-            ScatterZ::<One>::new("z"),
+            ScatterX::<One>::new::<Dimensionless>("x"),
+            ScatterY::<One>::new::<Dimensionless>("y"),
+            ScatterZ::<One>::new::<Dimensionless>("z"),
             &points[..1],
             style,
         );
@@ -197,8 +197,8 @@ fn corrected_viridis_browser_pixels_match_reference() {
     let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
     let plot = Plot::heatmap_with_axes(
         "reference",
-        HorizontalAxis::new::<_, Meter>("X", &axis).expect("x"),
-        VerticalAxis::new::<_, Meter>("Y", &axis).expect("y"),
+        HorizontalAxis::new::<Length, Meter>("X", &axis).expect("x"),
+        VerticalAxis::new::<Length, Meter>("Y", &axis).expect("y"),
         field,
         scale,
     )
@@ -226,16 +226,16 @@ fn core_plot_view_and_compatibility_facade_render_identical_documents() {
     let scale = ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
     let core = PlotView::heatmap_with_axes(
         "shared",
-        HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
-        VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
+        HorizontalAxis::new::<Length, Meter>("X", &x).expect("x"),
+        VerticalAxis::new::<Length, Meter>("Y", &x).expect("y"),
         field,
         scale,
     )
     .expect("core view");
     let legacy = Plot::heatmap_with_axes(
         "shared",
-        HorizontalAxis::new::<_, Meter>("X", &x).expect("x"),
-        VerticalAxis::new::<_, Meter>("Y", &x).expect("y"),
+        HorizontalAxis::new::<Length, Meter>("X", &x).expect("x"),
+        VerticalAxis::new::<Length, Meter>("Y", &x).expect("y"),
         field,
         scale,
     )
