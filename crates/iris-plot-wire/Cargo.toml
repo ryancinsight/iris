@@ -12,7 +12,7 @@ keywords = ["visualization", "scientific", "binary", "wasm"]
 categories = ["encoding", "science", "no-std"]
 
 [dependencies]
-iris-viz = { path = "../..", version = "0.2.3", default-features = false }
+iris-viz = { version = "0.2.3", default-features = false }
 consus-core = { version = "0.5.0", default-features = false }
 
 [lints]
