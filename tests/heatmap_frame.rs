@@ -1,6 +1,6 @@
 //! Analytic scientific heatmap frame and cursor fixtures.
 
-use aequitas::systems::si::units::One;
+use aequitas::systems::si::{dimensions::Dimensionless, units::One};
 use iris::{
     color::map::{Grayscale, Viridis},
     plot::{Heatmap, HeatmapSample, HorizontalAxis, PlotRange, PlotViewport, VerticalAxis},
@@ -8,11 +8,11 @@ use iris::{
 };
 
 fn horizontal(centers: &[f64]) -> HorizontalAxis<'_> {
-    HorizontalAxis::new::<_, One>("x", centers).expect("x")
+    HorizontalAxis::new::<Dimensionless, One>("x", centers).expect("x")
 }
 
 fn vertical(centers: &[f64]) -> VerticalAxis<'_> {
-    VerticalAxis::new::<_, One>("y", centers).expect("y")
+    VerticalAxis::new::<Dimensionless, One>("y", centers).expect("y")
 }
 
 fn fixture(values: &[f64; 6]) -> Heatmap<'_> {
