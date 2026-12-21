@@ -1,6 +1,6 @@
 //! Analytic painted-scene and shared color regressions.
 
-use aequitas::systems::si::units::One;
+use aequitas::systems::si::{dimensions::Dimensionless, units::One};
 use iris::{
     color::{NamedColorMap, Rgba, map::Viridis},
     plot::{
@@ -14,9 +14,9 @@ const SCALE: ColorScale<'_> = ColorScale::unitless("Pressure", NamedColorMap::Vi
 fn scatter<'a>(title: &'a str, points: &'a [[f64; 3]], style: MarkerStyle<'a>) -> PlotView<'a> {
     PlotView::scatter_with_unit(
         title,
-        ScatterX::<One>::new("X"),
-        ScatterY::<One>::new("Y"),
-        ScatterZ::<One>::new("Z"),
+        ScatterX::<One>::new::<Dimensionless>("X"),
+        ScatterY::<One>::new::<Dimensionless>("Y"),
+        ScatterZ::<One>::new::<Dimensionless>("Z"),
         points,
         style,
     )
@@ -117,8 +117,8 @@ fn fully_transparent_and_empty_scenes_are_not_selectable() {
     assert!(
         ScatterScene::new(PlotView::lines_with_units(
             "line",
-            AbscissaLabel::<One>::new("X"),
-            OrdinateLabel::<One>::new("Y"),
+            AbscissaLabel::<One>::new::<Dimensionless>("X"),
+            OrdinateLabel::<One>::new::<Dimensionless>("Y"),
             &[],
         ))
         .is_none()

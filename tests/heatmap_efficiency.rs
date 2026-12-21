@@ -1,6 +1,6 @@
 //! Work-count regression for the shared scientific heatmap producer.
 
-use aequitas::systems::si::units::One;
+use aequitas::systems::si::{dimensions::Dimensionless, units::One};
 use core::cell::Cell;
 use iris::{
     color::{ColorMap, Normalized, Rgba, map::Grayscale},
@@ -23,8 +23,8 @@ fn repeated_rows_and_columns_do_not_repeat_palette_evaluations() {
     let values = [0.0, 0.25, 0.5, 0.75, 1.0, f64::NAN];
     let field = ScalarFieldView::new(&values, [2, 3]).expect("field");
     let heatmap = Heatmap::new(
-        HorizontalAxis::new::<_, One>("x", &[1.0, 3.0, 9.0]).expect("x"),
-        VerticalAxis::new::<_, One>("y", &[1.0, 3.0]).expect("y"),
+        HorizontalAxis::new::<Dimensionless, One>("x", &[1.0, 3.0, 9.0]).expect("x"),
+        VerticalAxis::new::<Dimensionless, One>("y", &[1.0, 3.0]).expect("y"),
         field,
         PlotRange::unit(),
     )
