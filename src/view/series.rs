@@ -50,8 +50,8 @@ impl<'a, X, Y> SeriesView<'a, X, Y> {
     /// use iris::view::{Abscissa, Axis, Ordinate, SeriesView};
     /// let series = SeriesView::new("raw", &[1.0_f64], &[2.0_f64]).unwrap();
     /// let _ = series.with_axes(
-    ///     Abscissa(Axis::<Meter>::of("x")),
-    ///     Ordinate(Axis::<Meter>::of("y")),
+    ///     Abscissa(Axis::<Meter>::of::<aequitas::systems::si::dimensions::Length>("x")),
+    ///     Ordinate(Axis::<Meter>::of::<aequitas::systems::si::dimensions::Length>("y")),
     /// );
     /// ```
     ///
@@ -75,7 +75,7 @@ impl<'a, X, Y> SeriesView<'a, X, Y> {
     /// let depth = [Length::from_unit::<Meter>(1.0)];
     /// let pressure = [Pressure::from_unit::<Pascal>(1.0)];
     /// let series = SeriesView::new("p", &depth, &pressure).unwrap();
-    /// let x = Abscissa(Axis::<Meter>::of("depth"));
+    /// let x = Abscissa(Axis::<Meter>::of::<aequitas::systems::si::dimensions::Length>("depth"));
     /// let y = Ordinate(Axis::<Pascal>::of::<aequitas::systems::si::dimensions::Pressure>("pressure"));
     /// let _ = series.with_axes(y, x);
     /// ```

@@ -1,7 +1,7 @@
 //! Shared scientific view admission and borrowed-storage regressions.
 
 use aequitas::systems::si::{
-    dimensions::{Pressure, Time},
+    dimensions::{Dimensionless, Pressure, Time},
     units::{One, Pascal, Second},
 };
 use aequitas::unit::LinearUnit;
@@ -19,7 +19,11 @@ const SCALE: MeasuredColorScale<'_> =
     ColorScale::of::<Pressure, Pascal>("Pressure", NamedColorMap::Viridis);
 
 fn scatter_names<'a>() -> (ScatterX<'a, One>, ScatterY<'a, One>, ScatterZ<'a, One>) {
-    (ScatterX::new("X"), ScatterY::new("Y"), ScatterZ::new("Z"))
+    (
+        ScatterX::new::<Dimensionless>("X"),
+        ScatterY::new::<Dimensionless>("Y"),
+        ScatterZ::new::<Dimensionless>("Z"),
+    )
 }
 
 #[test]
@@ -63,8 +67,8 @@ fn heatmap_view_preserves_axis_and_field_storage() {
     let y = [1.0, 3.0];
     let values = [0.0, 0.25, 0.5, 0.75, 1.0, f64::NAN];
     let field = ScalarFieldView::new(&values, [2, 3]).expect("field");
-    let horizontal = HorizontalAxis::new::<_, One>("X", &x).expect("x");
-    let vertical = VerticalAxis::new::<_, One>("Y", &y).expect("y");
+    let horizontal = HorizontalAxis::new::<Dimensionless, One>("X", &x).expect("x");
+    let vertical = VerticalAxis::new::<Dimensionless, One>("Y", &y).expect("y");
     let view =
         PlotView::heatmap_with_axes("slice", horizontal, vertical, field, SCALE).expect("view");
     let PlotKind::Heatmap {
@@ -88,13 +92,13 @@ fn heatmap_view_preserves_axis_and_field_storage() {
     );
     let swapped = PlotView::heatmap_with_axes(
         "bad",
-        HorizontalAxis::new::<_, One>("X", &y).expect("x"),
-        VerticalAxis::new::<_, One>("Y", &x).expect("y"),
+        HorizontalAxis::new::<Dimensionless, One>("X", &y).expect("x"),
+        VerticalAxis::new::<Dimensionless, One>("Y", &x).expect("y"),
         field,
         SCALE,
     );
     assert!(matches!(swapped, Err(PlotDataError::ShapeMismatch)));
-    assert!(HorizontalAxis::new::<_, One>("X", &[1.0, 1.0, 3.0]).is_none());
+    assert!(HorizontalAxis::new::<Dimensionless, One>("X", &[1.0, 1.0, 3.0]).is_none());
 }
 
 #[test]

@@ -285,8 +285,8 @@ impl<'a> PlotView<'a> {
     /// let centers = [0.0_f64, 1.0];
     /// let field = ScalarFieldView::new(&[0.0, 1.0, 2.0, 3.0], [2, 2]).unwrap();
     /// let scale = ColorScale::unitless("v", NamedColorMap::Viridis);
-    /// let horizontal = HorizontalAxis::new::<Meter>("x", &centers).unwrap();
-    /// let vertical = VerticalAxis::new::<Meter>("y", &centers).unwrap();
+    /// let horizontal = HorizontalAxis::new::<aequitas::systems::si::dimensions::Length, Meter>("x", &centers).unwrap();
+    /// let vertical = VerticalAxis::new::<aequitas::systems::si::dimensions::Length, Meter>("y", &centers).unwrap();
     /// let _ = PlotView::heatmap_with_axes("t", vertical, horizontal, field, scale);
     /// ```
     pub fn heatmap_with_axes<L: ColorLegend<'a>>(
@@ -328,9 +328,9 @@ impl<'a> PlotView<'a> {
     /// let style = MarkerStyle::Solid { color: Rgba::new([0.0, 0.0, 0.0, 1.0]).unwrap(), radius: 2 };
     /// let _ = PlotView::scatter_with_unit(
     ///     "t",
-    ///     ScatterX::<Meter>::new("x"),
+    ///     ScatterX::<Meter>::new::<aequitas::systems::si::dimensions::Length>("x"),
     ///     ScatterY::<Pascal>::new::<aequitas::systems::si::dimensions::Pressure>("y"),
-    ///     ScatterZ::<Meter>::new("z"),
+    ///     ScatterZ::<Meter>::new::<aequitas::systems::si::dimensions::Length>("z"),
     ///     &[[0.0, 0.0, 0.0]],
     ///     style,
     /// );
