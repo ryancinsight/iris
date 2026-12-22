@@ -1,6 +1,6 @@
 [package]
 name = "iris-plot-html"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Interactive standalone HTML plots rendered from Iris views"
@@ -9,12 +9,12 @@ license = "MIT OR Apache-2.0"
 publish = true
 
 [dependencies]
-iris-viz = { path = "../..", version = "0.3.0" }
+iris-viz = { path = "../..", version = "0.4.0" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
 [dev-dependencies]
-aequitas = { version = "0.12.0", default-features = false }
+aequitas = { version = "0.14.0", default-features = false }
 tracing = { version = "0.1.44", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt"] }
 
