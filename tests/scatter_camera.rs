@@ -1,13 +1,14 @@
 //! Analytic scatter camera and painted-marker selection fixtures.
 
 use aequitas::systems::si::{
+    dimensions::Dimensionless as D,
     quantities::Angle,
     units::{One, Radian},
 };
 use iris::plot::{Pitch, ProjectedMarker, ScatterCamera, ScatterDomain, Yaw, frontmost_marker};
 
 fn domain() -> ScatterDomain {
-    ScatterDomain::from_display_points::<_, One>(&[[-1.0; 3], [1.0; 3]]).expect("cube")
+    ScatterDomain::from_display_points::<D, One>(&[[-1.0; 3], [1.0; 3]]).expect("cube")
 }
 
 #[test]
@@ -32,7 +33,7 @@ fn cardinal_camera_rotations_preserve_pixel_orientation_and_depth() {
 #[test]
 fn camera_reuses_aspect_preserving_domain_and_rejects_bad_inputs() {
     let domain =
-        ScatterDomain::from_display_points::<_, One>(&[[0.0; 3], [8.0, 4.0, 2.0]]).expect("domain");
+        ScatterDomain::from_display_points::<D, One>(&[[0.0; 3], [8.0, 4.0, 2.0]]).expect("domain");
     let camera =
         ScatterCamera::from_sin_cos([0.0, 1.0], [0.0, 1.0], [50.0, 40.0], 80.0).expect("camera");
     let point = camera.project(domain, 3, [8.0, 4.0, 2.0]).expect("point");

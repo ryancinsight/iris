@@ -13,6 +13,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "aequitas"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe41f8003444281beb1724a105e7e98b991978a581474588614d9fb23fa4fff8"
+dependencies = [
+ "eunomia",
+ "typenum",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -231,10 +241,10 @@ dependencies = [
 
 [[package]]
 name = "iris-plot-html"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
- "aequitas",
- "iris-viz",
+ "aequitas 0.12.0",
+ "iris-viz 0.3.0",
  "serde",
  "serde_json",
  "tracing",
@@ -246,14 +256,24 @@ name = "iris-plot-wire"
 version = "0.1.0"
 dependencies = [
  "consus-core",
- "iris-viz",
+ "iris-viz 0.2.7",
 ]
 
 [[package]]
 name = "iris-viz"
 version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17574b80f137aa4bcdf15bff67bed3ec3ac6bbfdc70c8d46e582897807ea73ee"
 dependencies = [
- "aequitas",
+ "aequitas 0.11.0",
+ "eunomia",
+]
+
+[[package]]
+name = "iris-viz"
+version = "0.3.0"
+dependencies = [
+ "aequitas 0.12.0",
  "criterion",
  "eunomia",
  "serde",

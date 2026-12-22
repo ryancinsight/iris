@@ -3,7 +3,7 @@
 use core::ptr;
 
 use aequitas::systems::si::{
-    dimensions::Pressure,
+    dimensions::{Length as L, Pressure},
     quantities::{Length, Pressure as PressureQuantity},
     units::{Degree, Meter, Millimeter, Pascal, Radian},
 };
@@ -37,7 +37,7 @@ fn series_readback_matches_aequitas_and_the_original_si_numbers() {
     let labeled = SeriesView::new("p", &depth, &pressure)
         .expect("pairs")
         .with_axes(
-            Abscissa(Axis::<Meter>::of("Depth")),
+            Abscissa(Axis::<Meter>::of::<L>("Depth")),
             Ordinate(Axis::<Pascal>::of::<Pressure>("Pressure")),
         );
     let mut x_display = [0.0; 3];
@@ -49,7 +49,7 @@ fn series_readback_matches_aequitas_and_the_original_si_numbers() {
     let millimetres = SeriesView::new("p", &depth, &pressure)
         .expect("pairs")
         .with_axes(
-            Abscissa(Axis::<Millimeter>::of("Depth")),
+            Abscissa(Axis::<Millimeter>::of::<L>("Depth")),
             Ordinate(Axis::<Pascal>::of::<Pressure>("Pressure")),
         );
     let read = millimetres
@@ -161,8 +161,8 @@ fn reference_backend_reads_c_order_and_heatmap_uses_that_address() {
     let samples = [0.0_f64, 0.25, 0.5, 0.75, 1.0, f64::NAN];
     let heat = ScalarFieldView::new(&samples, [2, 3]).expect("field");
     let heatmap = Heatmap::new(
-        HorizontalAxis::new::<_, Meter>("x", &[1.0, 3.0, 9.0]).expect("x"),
-        VerticalAxis::new::<_, Meter>("y", &[1.0, 3.0]).expect("y"),
+        HorizontalAxis::new::<L, Meter>("x", &[1.0, 3.0, 9.0]).expect("x"),
+        VerticalAxis::new::<L, Meter>("y", &[1.0, 3.0]).expect("y"),
         heat,
         iris::plot::PlotRange::unit(),
     )
@@ -204,7 +204,7 @@ fn scatter_quantities_match_display_points_after_aequitas_conversion() {
     let raw = [[0.0_f64, 0.0, 0.0], [8.0, 4.0, 2.0]];
     let metres = raw.map(|point| point.map(Length::from_unit::<Meter>));
     let typed = ScatterDomain::from_quantities::<_, Meter>(&metres).expect("metres");
-    let display = ScatterDomain::from_display_points::<_, Meter>(&raw).expect("display");
+    let display = ScatterDomain::from_display_points::<L, Meter>(&raw).expect("display");
     assert_eq!(
         typed.relative_spans().map(f64::to_bits),
         display.relative_spans().map(f64::to_bits)
@@ -218,7 +218,7 @@ fn scatter_quantities_match_display_points_after_aequitas_conversion() {
     let converted = millimetres.map(|point| point.map(|value| value.in_unit::<Meter>()));
     let from_quantity = ScatterDomain::from_quantities::<_, Meter>(&millimetres).expect("mm");
     let from_converted =
-        ScatterDomain::from_display_points::<_, Meter>(&converted).expect("converted");
+        ScatterDomain::from_display_points::<L, Meter>(&converted).expect("converted");
     assert_eq!(
         from_quantity.bounds().map(|bound| bound.map(f64::to_bits)),
         from_converted.bounds().map(|bound| bound.map(f64::to_bits))
@@ -226,7 +226,7 @@ fn scatter_quantities_match_display_points_after_aequitas_conversion() {
     let in_millimetres =
         ScatterDomain::from_quantities::<_, Millimeter>(&millimetres).expect("mm unit");
     let raw_millimetres =
-        ScatterDomain::from_display_points::<_, Millimeter>(&raw).expect("raw mm");
+        ScatterDomain::from_display_points::<L, Millimeter>(&raw).expect("raw mm");
     assert_eq!(
         in_millimetres.relative_spans().map(f64::to_bits),
         raw_millimetres.relative_spans().map(f64::to_bits)
@@ -250,7 +250,7 @@ fn camera_degree_projection_matches_the_radian_trig_path() {
     let trig =
         ScatterCamera::from_sin_cos([sine, cosine], [0.0, 1.0], [50.0; 2], 80.0).expect("trig");
     let domain =
-        ScatterDomain::from_display_points::<_, Meter>(&[[-1.0; 3], [1.0; 3]]).expect("domain");
+        ScatterDomain::from_display_points::<L, Meter>(&[[-1.0; 3], [1.0; 3]]).expect("domain");
     let point = [1.0, -1.0, 1.0];
     assert_eq!(
         typed.project(domain, 0, point),

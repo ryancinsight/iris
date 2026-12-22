@@ -1,6 +1,6 @@
 //! Compare shared heatmap sampling with a per-pixel reference path.
 
-use aequitas::systems::si::units::One;
+use aequitas::systems::si::{dimensions::Dimensionless, units::One};
 use core::{hint::black_box, time::Duration};
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use iris::{
@@ -54,8 +54,8 @@ fn case(criterion: &mut Criterion, source_size: u16, output_size: u16) {
         })
         .collect();
     let heatmap = Heatmap::new(
-        HorizontalAxis::new::<_, One>("x", &x).expect("x"),
-        VerticalAxis::new::<_, One>("y", &y).expect("y"),
+        HorizontalAxis::new::<Dimensionless, One>("x", &x).expect("x"),
+        VerticalAxis::new::<Dimensionless, One>("y", &y).expect("y"),
         ScalarFieldView::new(&values, [n, n]).expect("field"),
         PlotRange::unit(),
     )
