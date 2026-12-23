@@ -29,11 +29,13 @@ impl<'a> IntoPlotAxis<'a> for VerticalAxis<'a> {
 /// A validated, borrowed axis of strictly increasing finite cell centers.
 ///
 /// Display cell boundaries are inferred from adjacent center midpoints.
-/// Outer boundaries reflect the nearest midpoint, saturating at the largest
-/// finite coordinate. Singleton axes use the constant display-range policy.
-/// An axis with coincident rounded boundaries is rejected rather than silently
-/// drawing a zero-width cell. These are display coordinates, not physical
-/// acquisition or simulation grid geometry.
+/// An interior midpoint rounded onto its lower center advances one
+/// representable step, so each accepted center belongs to its own cell.
+/// Outer boundaries reflect the nearest rounded midpoint, saturating at the
+/// largest finite coordinate. Singleton axes use the constant display-range
+/// policy. Coincident boundaries are rejected rather than drawing a zero-width
+/// cell. These are display coordinates, not physical acquisition or
+/// simulation grid geometry.
 #[derive(Debug, Clone, Copy)]
 pub struct PlotAxis<'a> {
     centers: &'a [f64],
@@ -97,7 +99,7 @@ impl<'a> PlotAxis<'a> {
         } else {
             let previous = *self.centers.get(index - 1)?;
             let next = *self.centers.get(index)?;
-            Some(previous.midpoint(next))
+            Some(interior_edge(previous, next))
         }
     }
 
@@ -107,7 +109,7 @@ impl<'a> PlotAxis<'a> {
             .chain(
                 self.centers
                     .windows(2)
-                    .map(|pair| pair[0].midpoint(pair[1])),
+                    .map(|pair| interior_edge(pair[0], pair[1])),
             )
             .chain(core::iter::once(self.bounds[1]))
     }
@@ -118,6 +120,7 @@ impl<'a> PlotAxis<'a> {
     /// outside coordinates return `None`. Search uses logarithmic work and
     /// does not allocate an auxiliary edge array.
     #[must_use]
+    #[inline]
     pub fn locate(self, coordinate: f64) -> Option<usize> {
         if !(self.bounds[0]..=self.bounds[1]).contains(&coordinate) {
             return None;
@@ -126,13 +129,31 @@ impl<'a> PlotAxis<'a> {
         let mut upper = self.centers.len();
         while upper - lower > 1 {
             let middle = usize::midpoint(lower, upper);
-            if coordinate >= self.edge(middle)? {
+            let midpoint = self.centers[middle - 1].midpoint(self.centers[middle]);
+            if coordinate >= midpoint {
                 lower = middle;
             } else {
                 upper = middle;
             }
         }
+        // Rounded midpoints are nondecreasing. An adjusted boundary moves
+        // one representable step, so only its exact lower-center coordinate
+        // can cross the raw boundary incorrectly. Correct once after search.
+        if lower > 0 && coordinate <= self.centers[lower - 1] {
+            lower -= 1;
+        }
         Some(lower)
+    }
+}
+
+// Interior boundaries belong to the cell above; rounding onto the lower
+// center would assign that center to the wrong cell.
+fn interior_edge(lower: f64, upper: f64) -> f64 {
+    let midpoint = lower.midpoint(upper);
+    if midpoint <= lower {
+        lower.next_up()
+    } else {
+        midpoint
     }
 }
 

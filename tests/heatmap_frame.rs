@@ -172,3 +172,35 @@ fn invalid_frame_shape_does_not_modify_caller_storage() {
         .is_none()
     );
 }
+
+#[test]
+fn center_cursor_and_frame_agree_with_adjacent_cell_identity() {
+    let centers = [0.0, 1.0, 1.0_f64.next_up(), 2.0];
+    let field = ScalarFieldView::new(&[0.0, 0.25, 0.75, 1.0], [1, 4]).expect("field");
+    let heatmap = Heatmap::new(
+        horizontal(&centers),
+        vertical(&[0.0]),
+        field,
+        PlotRange::unit(),
+    )
+    .expect("heatmap");
+    let view = PlotViewport::identity();
+    // Outer x bounds [-0.5, 2.5] map the exact representable center 1 to t=0.5.
+    assert_eq!(
+        heatmap.sample(view, [0.5, 0.5]),
+        Some(HeatmapSample {
+            row: 0,
+            column: 1,
+            value: Some(0.25),
+        })
+    );
+    let mut frame = [0; 4];
+    let mut columns = [None];
+    assert!(
+        heatmap
+            .render_rgba8(Grayscale, view, [1, 1], &mut frame, &mut columns)
+            .is_some()
+    );
+    assert_eq!(columns, [Some(1)]);
+    assert_eq!(frame, [64, 64, 64, 255]);
+}

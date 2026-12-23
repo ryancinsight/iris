@@ -249,3 +249,24 @@ fn core_plot_view_and_compatibility_facade_render_identical_documents() {
         expected
     );
 }
+
+#[test]
+fn heatmap_encodes_the_corrected_adjacent_center_boundary() {
+    let x = [0.0, 1.0, 1.0_f64.next_up(), 2.0];
+    let y = [0.0];
+    let values = [0.0, 0.25, 0.75, 1.0];
+    let field = ScalarFieldView::new(&values, [1, 4]).expect("field");
+    let plot = Plot::heatmap_with_axes(
+        "adjacent centers",
+        HorizontalAxis::new::<Dimensionless, One>("x", &x).expect("x"),
+        VerticalAxis::new::<Dimensionless, One>("y", &y).expect("y"),
+        field,
+        ColorScale::unitless("value", NamedColorMap::Grayscale),
+    )
+    .expect("heatmap");
+    let mut renderer = HtmlPlotBackend::default();
+    let (_, parsed) = encoded(renderer.render(&plot).expect("HTML"));
+    assert_eq!(parsed["x"], json!(x));
+    assert_eq!(parsed["x_edges"], json!([-0.5, 0.5, x[2], 1.5, 2.5]));
+    assert_eq!(parsed["values"], json!(values));
+}
