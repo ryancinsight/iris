@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Keep adjacent representable heatmap centers in their original cells when
+  rounded interior midpoints would otherwise assign a center to its neighbor.
+  The shared axis edge policy applies to native sampling and HTML payloads.
+
 ## iris-plot-html 0.2.1
 
 ### Fixed
