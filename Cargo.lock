@@ -202,9 +202,9 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "eunomia"
-version = "0.13.6"
+version = "0.13.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12f4f8f581d6b2b831ab7b3df301391efeab795c5436c176f13851893a1eb785"
+checksum = "66b927aee7e1ebe3a99fe9de2bce11520de8fe940a06a486f8f7331e01534608"
 dependencies = [
  "bytemuck",
  "eunomia-derive",
@@ -244,7 +244,7 @@ name = "iris-plot-html"
 version = "0.4.0"
 dependencies = [
  "aequitas 0.14.0",
- "iris-viz 0.4.0",
+ "iris-viz 0.4.1",
  "serde",
  "serde_json",
  "tracing",
@@ -271,7 +271,7 @@ dependencies = [
 
 [[package]]
 name = "iris-viz"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "aequitas 0.14.0",
  "criterion",
