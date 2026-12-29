@@ -8,17 +8,17 @@ version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fe41f8003444281beb1724a105e7e98b991978a581474588614d9fb23fa4fff8"
 dependencies = [
- "eunomia",
+ "eunomia 0.13.18",
  "typenum",
 ]
 
 [[package]]
 name = "aequitas"
-version = "0.14.0"
+version = "0.14.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9d3de224411dfa8748443c096de82a673a875611ce6e506381d4e777651bba3"
+checksum = "01a9056974be1a07c31c70e1dc112e510618acc9bf03ed5232537091709d2013"
 dependencies = [
- "eunomia",
+ "eunomia 0.14.1",
  "typenum",
 ]
 
@@ -212,6 +212,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "eunomia"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "620c451f2d519bc3fe36957d1dd0f94ddf2e65bf08dd4ede4bc99406bbe5e21e"
+dependencies = [
+ "eunomia-derive",
+ "libm",
+]
+
+[[package]]
 name = "eunomia-derive"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -243,8 +253,8 @@ dependencies = [
 name = "iris-plot-html"
 version = "0.4.0"
 dependencies = [
- "aequitas 0.14.0",
- "iris-viz 0.4.1",
+ "aequitas 0.14.4",
+ "iris-viz 0.4.2",
  "serde",
  "serde_json",
  "tracing",
@@ -266,16 +276,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e128b9b40d6dc4905868f53653ec3b71a0c5f4ae765da722714019f5f5a73fc"
 dependencies = [
  "aequitas 0.12.0",
- "eunomia",
+ "eunomia 0.13.18",
 ]
 
 [[package]]
 name = "iris-viz"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
- "aequitas 0.14.0",
+ "aequitas 0.14.4",
  "criterion",
- "eunomia",
+ "eunomia 0.14.1",
  "serde",
  "serde_json",
  "tracing",

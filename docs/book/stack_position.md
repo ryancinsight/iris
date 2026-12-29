@@ -59,7 +59,7 @@ registered). Consumers write:
 
 ```toml
 [dependencies]
-iris = { package = "iris-viz", version = "0.4.1" }
+iris = { package = "iris-viz", version = "0.4.2" }
 ```
 
 All import paths remain `use iris::…` unchanged.
